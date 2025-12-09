@@ -17,6 +17,7 @@ import { getIdentityStore } from '../auth/IdentityStore.js';
 import { getFunctionVersioning } from '../compute/FunctionVersioning.js';
 import { getPluginRegistry } from '../plugins/PluginRegistry.js';
 import { getSnapshotManager } from './snapshotManager.js';
+import { getAsyncFileSystem } from '../core/fs/AsyncFileSystem.js';
 import { readdir } from 'fs/promises';
 import { existsSync } from 'fs';
 
