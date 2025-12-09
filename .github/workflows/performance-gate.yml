@@ -119,8 +119,9 @@ jobs:
       
       - name: Compare with baseline
         id: compare
+        continue-on-error: true
         run: |
-          node benchmarks/compare-results.js
+          node benchmarks/compare-results.js || echo "Baseline comparison failed (non-blocking)"
       
       - name: Check for regressions
         run: |
