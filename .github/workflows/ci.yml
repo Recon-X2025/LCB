@@ -96,12 +96,12 @@ jobs:
       - name: Run ESLint (Backend)
         continue-on-error: false
         run: |
-          pnpm --filter backend lint || echo "Backend lint failed"
+          cd backend && pnpm lint || echo "Backend lint failed" && cd ..
 
       - name: Run ESLint (Frontend)
         continue-on-error: false
         run: |
-          pnpm --filter frontend lint || echo "Frontend lint failed"
+          cd frontend && pnpm lint || echo "Frontend lint failed" && cd ..
 
       - name: Run Flake8 (Python SDK)
         continue-on-error: false
