@@ -24,7 +24,7 @@ export class EventBusClient {
       throw new Error(`Failed to publish event: ${response.statusText}`);
     }
     
-    return await response.json();
+    return await response.json() as any;
   }
 
   /**
@@ -41,7 +41,7 @@ export class EventBusClient {
       throw new Error(`Failed to subscribe to topic: ${response.statusText}`);
     }
     
-    const data = await response.json();
+    const data = await response.json() as { events?: any[] };
     return data.events || [];
   }
 
@@ -58,7 +58,7 @@ export class EventBusClient {
       throw new Error(`Failed to get event history: ${response.statusText}`);
     }
     
-    const data = await response.json();
+    const data = await response.json() as { events?: any[] };
     return data.events || [];
   }
 }

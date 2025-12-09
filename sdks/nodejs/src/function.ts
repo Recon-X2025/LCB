@@ -24,7 +24,7 @@ export class FunctionClient {
       throw new Error(`Failed to invoke function ${functionName}: ${response.statusText}`);
     }
     
-    const data = await response.json();
+    const data = await response.json() as { result: any };
     return data.result;
   }
 
@@ -57,7 +57,7 @@ export class FunctionClient {
       throw new Error(`Failed to get function info: ${response.statusText}`);
     }
     
-    return await response.json();
+    return await response.json() as any;
   }
 
   /**

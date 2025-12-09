@@ -22,7 +22,7 @@ export class StorageClient {
       throw new Error(`Failed to get key ${key}: ${response.statusText}`);
     }
     
-    const data = await response.json();
+    const data = await response.json() as { value: any };
     return data.value;
   }
 
@@ -71,7 +71,7 @@ export class StorageClient {
       throw new Error(`Failed to list keys: ${response.statusText}`);
     }
     
-    const data = await response.json();
+    const data = await response.json() as { keys?: string[] };
     return data.keys || [];
   }
 

@@ -7,8 +7,12 @@ import { QueueBenchmark } from './benchmarks/queue-benchmark.js';
 import { FunctionBenchmark } from './benchmarks/function-benchmark.js';
 import { SnapshotBenchmark } from './benchmarks/snapshot-benchmark.js';
 import chalk from 'chalk';
-import { writeFile } from 'fs/promises';
-import { join } from 'path';
+import { writeFile, mkdir } from 'fs/promises';
+import { join, dirname } from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 const API_BASE = process.env.API_BASE || 'http://localhost:3001/api';
 const API_KEY = process.env.API_KEY || null;
@@ -118,7 +122,10 @@ class BenchmarkRunner {
   }
 
   async saveResults() {
-    const resultsPath = join(process.cwd(), 'benchmarks', 'results', `benchmark-${Date.now()}.json`);
+    // Use __dirname to get the benchmarks directory, then results subdirectory
+    const resultsDir = join(__dirname, 'results');
+    await mkdir(resultsDir, { recursive: true });
+    const resultsPath = join(resultsDir, `benchmark-${Date.now()}.json`);
     await writeFile(resultsPath, JSON.stringify(this.results, null, 2));
     console.log(chalk.green(`\n✓ Results saved to ${resultsPath}`));
   }
