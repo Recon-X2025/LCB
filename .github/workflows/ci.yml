@@ -19,6 +19,9 @@ jobs:
   checkout-and-setup:
     name: Checkout and Setup
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       node-version: ${{ steps.setup-node.outputs.version }}
       python-version: ${{ steps.setup-python.outputs.version }}
@@ -26,6 +29,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
+          repository: ${{ github.repository }}
+          token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
 
       - name: Detect languages
