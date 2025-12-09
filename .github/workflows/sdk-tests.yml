@@ -182,6 +182,11 @@ jobs:
           cd sdks/frontend
           npm install
       
+      - name: Install Widget SDK dependencies
+        run: |
+          cd sdks/frontend
+          npm install
+      
       - name: Build Widget SDK
         continue-on-error: true
         run: |
