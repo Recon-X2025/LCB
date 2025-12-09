@@ -128,9 +128,10 @@ try {
   const { fileURLToPath } = await import('url');
   const { dirname } = await import('path');
   
-  // Backend runs from backend/ directory, so frontend is one level up
-  const backendDir = dirname(fileURLToPath(import.meta.url));
-  const repoRoot = join(backendDir, '..');
+  // Backend runs from backend/src/ directory, so repo root is two levels up
+  const backendSrcDir = dirname(fileURLToPath(import.meta.url));
+  const backendDir = dirname(backendSrcDir); // backend/
+  const repoRoot = dirname(backendDir); // repo root
   const frontendDist = join(repoRoot, 'frontend', 'dist');
   
   console.log('Checking frontend dist at:', frontendDist);
