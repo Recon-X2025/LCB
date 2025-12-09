@@ -26,24 +26,47 @@ jobs:
       - name: Install dependencies
         run: |
           cd backend
-          npm install
+          pnpm install --frozen-lockfile
           cd ../benchmarks
-          npm install
+          npm install || pnpm install
       
       - name: Start Local Cloud backend
         run: |
           cd backend
-          npm run start &
-          sleep 15
+          pnpm start > ../backend.log 2>&1 &
+          echo $! > ../backend.pid
+          echo "Waiting for backend to start..."
+          for i in {1..30}; do
+            if curl -f http://localhost:3001/health > /dev/null 2>&1; then
+              echo "✓ Backend is ready"
+              break
+            fi
+            echo "Waiting... ($i/30)"
+            sleep 2
+          done
+          if ! curl -f http://localhost:3001/health > /dev/null 2>&1; then
+            echo "❌ Backend failed to start"
+            cat ../backend.log
+            exit 1
+          fi
       
       - name: Run benchmarks
         run: |
           cd benchmarks
-          API_BASE=http://localhost:3001/api USERNAME=admin PASSWORD=admin npm run benchmark:all
+          API_BASE=http://localhost:3001/api USERNAME=admin PASSWORD=admin npm run benchmark:all || pnpm run benchmark:all
         env:
           API_BASE: http://localhost:3001/api
           USERNAME: admin
           PASSWORD: admin
+      
+      - name: Stop backend
+        if: always()
+        run: |
+          if [ -f backend.pid ]; then
+            kill $(cat backend.pid) || true
+            rm backend.pid
+          fi
+          pkill -f "pnpm start" || true
       
       - name: Load baseline results
         id: baseline
