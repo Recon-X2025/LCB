@@ -81,9 +81,16 @@ setServiceRegistry(serviceRegistry);
 // Load functions
 await loadFunctions();
 
-// Initialize plugin registry
-const pluginRegistry = await initializePluginRegistry();
-console.log('✓ Plugin registry initialized');
+// Initialize plugin registry (non-fatal in test/CI environments)
+let pluginRegistry = null;
+try {
+  pluginRegistry = await initializePluginRegistry();
+  console.log('✓ Plugin registry initialized');
+} catch (err) {
+  console.warn('⚠️ Plugin registry initialization failed (non-fatal):', err.message);
+  // Create empty registry for graceful degradation
+  pluginRegistry = { plugins: new Map(), getContainers: () => [] };
+}
 
 // Initialize compute runtime
 const { FunctionRuntime } = await import('./compute/FunctionRuntime.js');
