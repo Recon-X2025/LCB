@@ -93,6 +93,11 @@ jobs:
           pip install --upgrade pip
           pip install flake8
 
+      - name: Verify Dev Dependencies
+        run: |
+          cd backend && pnpm install --frozen-lockfile && pnpm ls vitest eslint
+          cd .. && cd frontend && pnpm install --frozen-lockfile && pnpm ls vitest
+
       - name: Run ESLint (Backend)
         continue-on-error: false
         run: |
