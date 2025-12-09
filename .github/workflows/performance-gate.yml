@@ -46,22 +46,48 @@ jobs:
       - name: Start Local Cloud backend
         run: |
           cd backend
+          echo "Starting backend..."
           pnpm start > ../backend.log 2>&1 &
-          echo $! > ../backend.pid
+          BACKEND_PID=$!
+          echo $BACKEND_PID > ../backend.pid
+          echo "Backend PID: $BACKEND_PID"
+          
           echo "Waiting for backend to start..."
-          for i in {1..30}; do
-            if curl -f http://localhost:3001/health > /dev/null 2>&1; then
-              echo "✓ Backend is ready"
+          MAX_ATTEMPTS=60
+          ATTEMPT=0
+          while [ $ATTEMPT -lt $MAX_ATTEMPTS ]; do
+            if curl -sf http://localhost:3001/health > /dev/null 2>&1; then
+              echo "✓ Backend is ready (attempt $ATTEMPT)"
               break
             fi
-            echo "Waiting... ($i/30)"
-            sleep 2
+            
+            # Check if process is still running
+            if ! kill -0 $BACKEND_PID 2>/dev/null; then
+              echo "❌ Backend process died!"
+              echo "=== Backend Log ==="
+              cat ../backend.log
+              exit 1
+            fi
+            
+            ATTEMPT=$((ATTEMPT + 1))
+            if [ $((ATTEMPT % 5)) -eq 0 ]; then
+              echo "Still waiting... ($ATTEMPT/$MAX_ATTEMPTS) - Checking backend.log..."
+              tail -20 ../backend.log | grep -E "error|Error|failed|Failed|✓|🚀" || echo "No recent log activity"
+            fi
+            sleep 1
           done
-          if ! curl -f http://localhost:3001/health > /dev/null 2>&1; then
-            echo "❌ Backend failed to start"
-            cat ../backend.log
+          
+          if ! curl -sf http://localhost:3001/health > /dev/null 2>&1; then
+            echo "❌ Backend failed to start after $MAX_ATTEMPTS seconds"
+            echo "=== Backend Log (last 50 lines) ==="
+            tail -50 ../backend.log
+            echo ""
+            echo "=== Process Status ==="
+            ps aux | grep -E "node|pnpm" | grep -v grep || echo "No node processes found"
             exit 1
           fi
+          
+          echo "✓ Backend health check passed"
       
       - name: Run benchmarks
         run: |

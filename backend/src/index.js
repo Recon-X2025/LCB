@@ -64,13 +64,24 @@ if (config.cluster?.enabled) {
 }
 
 // Initialize storage manager
-const storageManager = getStorageManager();
-await storageManager.initialize();
-console.log('✓ Storage manager initialized');
+let storageManager;
+try {
+  storageManager = getStorageManager();
+  await storageManager.initialize();
+  console.log('✓ Storage manager initialized');
+} catch (err) {
+  console.error('❌ Failed to initialize storage manager:', err.message);
+  process.exit(1);
+}
 
 // Initialize identity store
-await initializeIdentityStore(storageManager);
-console.log('✓ Identity store initialized');
+try {
+  await initializeIdentityStore(storageManager);
+  console.log('✓ Identity store initialized');
+} catch (err) {
+  console.error('❌ Failed to initialize identity store:', err.message);
+  process.exit(1);
+}
 
 // Load services
 const serviceRegistry = await loadServices();
@@ -691,13 +702,34 @@ fastify.post('/api/shutdown', async (request, reply) => {
 // Start server
 const start = async () => {
   try {
-    await fastify.listen({ port: 3001, host: '0.0.0.0' });
-    console.log('🚀 Backend server running on http://localhost:3001');
+    const port = process.env.PORT || 3001;
+    const host = process.env.HOST || '0.0.0.0';
+    
+    await fastify.listen({ port, host });
+    console.log(`🚀 Backend server running on http://${host === '0.0.0.0' ? 'localhost' : host}:${port}`);
+    console.log(`✓ Health check available at http://localhost:${port}/health`);
+    
+    // Signal readiness for process managers
+    if (process.send) {
+      process.send('ready');
+    }
   } catch (err) {
+    console.error('❌ Failed to start server:', err.message);
+    console.error(err.stack);
     fastify.log.error(err);
     process.exit(1);
   }
 };
+
+// Handle unhandled errors gracefully
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('Unhandled Rejection at:', promise, 'reason:', reason);
+});
+
+process.on('uncaughtException', (error) => {
+  console.error('Uncaught Exception:', error);
+  process.exit(1);
+});
 
 start();
 
