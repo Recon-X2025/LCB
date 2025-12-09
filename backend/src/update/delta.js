@@ -3,7 +3,8 @@
  * Creates and applies delta patches between release bundles
  */
 
-import { createReadStream, createWriteStream, readFile, writeFile, mkdir, stat } from 'fs/promises';
+import { readFile, writeFile, mkdir, stat } from 'fs/promises';
+import { createReadStream, createWriteStream } from 'fs';
 import { join, dirname, basename } from 'path';
 import { existsSync } from 'fs';
 import { createHash, createSign, createVerify } from 'crypto';

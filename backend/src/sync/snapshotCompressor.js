@@ -2,7 +2,8 @@
  * Snapshot Compressor - Creates compressed and encrypted snapshot files
  */
 
-import { createWriteStream, createReadStream, readFile, writeFile, mkdir } from 'fs/promises';
+import { readFile, writeFile, mkdir } from 'fs/promises';
+import { createWriteStream, createReadStream } from 'fs';
 import { join } from 'path';
 import { createGzip } from 'zlib';
 import { pipeline } from 'stream/promises';
