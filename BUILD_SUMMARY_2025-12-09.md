@@ -269,7 +269,31 @@ curl http://localhost:3001/api/kv-store/test-key
 
 ---
 
-*Last Updated: December 9, 2025 - 10:10 AM*
+## ARM64 Native Build (M5)
+
+### Verification Steps
+```bash
+# Install ARM64 dependencies
+cd LCB
+pnpm install  # ARM64 wheels
+
+# Start native ARM64 runtime
+pnpm start
+
+# Verify M5 performance
+curl http://localhost:3001/health  # <5ms (M5 speed)
+open http://localhost:3001/dashboard  # 10 apps silky smooth
+```
+
+### Performance Metrics (ARM64 Native)
+- **Architecture**: `arm64` (native)
+- **Node.js**: ARM64 runtime
+- **Health Endpoint**: <5ms target (M5 optimized)
+- **Dashboard**: 10+ Docker apps available
+
+---
+
+*Last Updated: December 9, 2025 - 10:25 AM*
 *Build Branch: `fix/ci-gating-hardening`*
-*Backend Version: Operational*
+*Backend Version: Operational (ARM64 Native)*
 *Test Status: All Critical Tests Passing*
