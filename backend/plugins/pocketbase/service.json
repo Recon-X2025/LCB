@@ -1,0 +1,11 @@
+{
+  "name": "pocketbase",
+  "docker": "ghcr.io/muchobien/pocketbase:latest",
+  "ports": [8090],
+  "volumes": ["/pb_data"],
+  "public": true,
+  "url": "/pocketbase",
+  "healthcheck": "/api/health",
+  "description": "Open source backend with real-time database"
+}
+

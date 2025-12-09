@@ -1,0 +1,42 @@
+{
+  "id": "example-plugin",
+  "name": "Example Plugin",
+  "version": "1.0.0",
+  "description": "An example plugin demonstrating all contribution types",
+  "author": "Local Cloud in a Box",
+  "enabled": true,
+  "contributions": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/plugins/example/hello",
+        "handler": "helloHandler"
+      },
+      {
+        "method": "POST",
+        "path": "/api/plugins/example/echo",
+        "handler": "echoHandler"
+      }
+    ],
+    "widgets": [
+      {
+        "id": "example-widget",
+        "title": "Example Widget",
+        "component": "ExampleWidget",
+        "size": "medium"
+      }
+    ],
+    "namespaces": [
+      "example"
+    ],
+    "cronJobs": [
+      {
+        "id": "example-cron",
+        "interval": 60,
+        "handler": "cronHandler",
+        "description": "Runs every 60 seconds"
+      }
+    ]
+  }
+}
+

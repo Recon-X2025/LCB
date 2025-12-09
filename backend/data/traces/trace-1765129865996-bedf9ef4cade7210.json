@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765129865996-bedf9ef4cade7210",
+  "parentTraceId": null,
+  "startTime": 1765129865996,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765129866021,
+      "endTime": 1765129866021,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/pocketbase",
+        "statusCode": 404
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 404,
+    "responseTime": 24.218083024024963
+  },
+  "endTime": 1765129866021,
+  "duration": 25
+}

@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765163143843-79b5a5123a0f9277",
+  "parentTraceId": null,
+  "startTime": 1765163143843,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765163143843,
+      "endTime": 1765163143843,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/libs/tinymce/plugins/codesample/plugin.min.js",
+        "statusCode": 404
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 404,
+    "responseTime": 0.08979201316833496
+  },
+  "endTime": 1765163143843,
+  "duration": 0
+}

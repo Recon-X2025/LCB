@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765175775471-78fe57d282cadfc7",
+  "parentTraceId": null,
+  "startTime": 1765175775472,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765175775473,
+      "endTime": 1765175775473,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/health",
+        "statusCode": 200
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 200,
+    "responseTime": 1.6438339948654175
+  },
+  "endTime": 1765175775473,
+  "duration": 1
+}

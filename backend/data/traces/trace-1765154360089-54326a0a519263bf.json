@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765154360089-54326a0a519263bf",
+  "parentTraceId": null,
+  "startTime": 1765154360089,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765154360111,
+      "endTime": 1765154360111,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/audiobookshelf/_nuxt/manifest.2f7e41c6.json",
+        "statusCode": 304
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 304,
+    "responseTime": 22.539041996002197
+  },
+  "endTime": 1765154360111,
+  "duration": 22
+}

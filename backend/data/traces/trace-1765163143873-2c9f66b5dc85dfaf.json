@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765163143873-2c9f66b5dc85dfaf",
+  "parentTraceId": null,
+  "startTime": 1765163143874,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765163143896,
+      "endTime": 1765163143896,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/images/favicon/favicon.png",
+        "statusCode": 404
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 404,
+    "responseTime": 22.55774998664856
+  },
+  "endTime": 1765163143896,
+  "duration": 22
+}

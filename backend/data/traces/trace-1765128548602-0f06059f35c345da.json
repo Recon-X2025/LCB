@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765128548602-0f06059f35c345da",
+  "parentTraceId": null,
+  "startTime": 1765128548602,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765128548602,
+      "endTime": 1765128548602,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/socket.io/?EIO=4&transport=polling&t=zyos9zyx",
+        "statusCode": 404
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 404,
+    "responseTime": 0.23395895957946777
+  },
+  "endTime": 1765128548602,
+  "duration": 0
+}

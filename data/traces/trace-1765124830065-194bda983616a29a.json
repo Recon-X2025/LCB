@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765124830065-194bda983616a29a",
+  "parentTraceId": null,
+  "startTime": 1765124830065,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765124830066,
+      "endTime": 1765124830066,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/api/billing/summary?startDate=2025-11-30&endDate=2025-12-07",
+        "statusCode": 200
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 200,
+    "responseTime": 1.2977080345153809
+  },
+  "endTime": 1765124830066,
+  "duration": 1
+}

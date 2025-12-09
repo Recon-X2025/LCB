@@ -1,0 +1,11 @@
+{
+  "name": "calcom",
+  "docker": "calcom/cal.com:latest",
+  "ports": [3000],
+  "volumes": ["/app/.next"],
+  "public": true,
+  "url": "/calcom",
+  "healthcheck": "/api/health",
+  "description": "Open source scheduling infrastructure"
+}
+

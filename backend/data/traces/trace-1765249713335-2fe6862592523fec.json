@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765249713335-2fe6862592523fec",
+  "parentTraceId": null,
+  "startTime": 1765249713335,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765249713335,
+      "endTime": 1765249713336,
+      "duration": 1,
+      "metadata": {
+        "method": "GET",
+        "url": "/api/federation/relay/stats",
+        "statusCode": 404
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 404,
+    "responseTime": 0.7716250419616699
+  },
+  "endTime": 1765249713336,
+  "duration": 1
+}

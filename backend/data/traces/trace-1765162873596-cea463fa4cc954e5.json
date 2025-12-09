@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765162873596-cea463fa4cc954e5",
+  "parentTraceId": null,
+  "startTime": 1765162873596,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765162873703,
+      "endTime": 1765162873703,
+      "duration": 0,
+      "metadata": {
+        "method": "POST",
+        "url": "/api/login",
+        "statusCode": 403
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 403,
+    "responseTime": 106.937833070755
+  },
+  "endTime": 1765162873703,
+  "duration": 107
+}

@@ -1,0 +1,52 @@
+{
+  "id": "com.example.storage-optimizer",
+  "name": "Storage Optimizer Pro",
+  "version": "1.0.0",
+  "description": "Advanced storage optimization and compression plugin",
+  "author": {
+    "name": "Storage Solutions Inc",
+    "email": "support@storagesolutions.com",
+    "url": "https://storagesolutions.com"
+  },
+  "license": "Commercial",
+  "homepage": "https://storagesolutions.com/optimizer",
+  "keywords": ["storage", "optimization", "compression"],
+  "categories": ["storage"],
+  "icon": "icon.png",
+  "screenshots": ["screenshot1.png"],
+  "entryPoints": {
+    "main": "./lib/index.js",
+    "install": "./lib/install.js",
+    "uninstall": "./lib/uninstall.js"
+  },
+  "permissions": {
+    "storage": ["default"],
+    "kv": ["optimizer-config"],
+    "secrets": ["read:compression-key"]
+  },
+  "uiWidgets": [
+    {
+      "id": "optimizer-dashboard",
+      "name": "Storage Optimizer Dashboard",
+      "component": "./widgets/Dashboard.jsx",
+      "route": "/optimizer/dashboard"
+    }
+  ],
+  "cronJobs": [
+    {
+      "id": "daily-optimization",
+      "schedule": "0 2 * * *",
+      "handler": "./jobs/optimize.js"
+    }
+  ],
+  "dependencies": {
+    "compression": "^1.7.4"
+  },
+  "pricing": {
+    "type": "paid",
+    "price": 29.99,
+    "currency": "USD",
+    "trialDays": 7
+  }
+}
+

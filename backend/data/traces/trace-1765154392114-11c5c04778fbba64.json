@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765154392114-11c5c04778fbba64",
+  "parentTraceId": null,
+  "startTime": 1765154392114,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765154402140,
+      "endTime": 1765154402140,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/audiobookshelf/socket.io/?EIO=4&transport=websocket",
+        "statusCode": 504
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 504,
+    "responseTime": 10026.942916989326
+  },
+  "endTime": 1765154402140,
+  "duration": 10026
+}

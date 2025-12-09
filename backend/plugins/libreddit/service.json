@@ -1,0 +1,11 @@
+{
+  "name": "libreddit",
+  "docker": "spikecodes/libreddit:latest",
+  "ports": [8080],
+  "volumes": [],
+  "public": true,
+  "url": "/libreddit",
+  "healthcheck": "/",
+  "description": "Private front-end for Reddit"
+}
+

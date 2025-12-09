@@ -1,0 +1,26 @@
+{
+  "name": "local-cloud-in-a-box",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local Cloud in a Box - Phase 1",
+  "scripts": {
+    "build:installer": "electron-builder",
+    "build:installer:mac": "electron-builder --mac",
+    "build:installer:win": "electron-builder --win",
+    "build:installer:linux": "electron-builder --linux",
+    "dev:backend": "pnpm --filter backend dev",
+    "dev:frontend": "pnpm --filter frontend dev",
+    "dev": "pnpm --parallel --filter './backend' --filter './frontend' dev",
+    "electron": "pnpm --filter electron-app start",
+    "build:frontend": "pnpm --filter frontend build",
+    "build:electron": "pnpm build:frontend && pnpm --filter electron-app build",
+    "build:electron:mac": "pnpm build:frontend && pnpm --filter electron-app build:mac",
+    "build:electron:win": "pnpm build:frontend && pnpm --filter electron-app build:win",
+    "build:electron:linux": "pnpm build:frontend && pnpm --filter electron-app build:linux"
+  },
+  "devDependencies": {
+    "pnpm": "^8.0.0",
+    "prettier": "^3.0.0"
+  }
+}
+

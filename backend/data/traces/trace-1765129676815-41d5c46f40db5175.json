@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765129676815-41d5c46f40db5175",
+  "parentTraceId": null,
+  "startTime": 1765129676815,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765129686836,
+      "endTime": 1765129686836,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/appwrite",
+        "statusCode": 504
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 504,
+    "responseTime": 10020.458833932877
+  },
+  "endTime": 1765129686836,
+  "duration": 10021
+}

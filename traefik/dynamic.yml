@@ -1,0 +1,164 @@
+http:
+  routers:
+    appwrite:
+      rule: PathPrefix(`/appwrite`)
+      entrypoints:
+        - web
+      service: appwrite
+      middlewares:
+        - appwrite-strip
+    audiobookshelf:
+      rule: PathPrefix(`/audiobookshelf`)
+      entrypoints:
+        - web
+      service: audiobookshelf
+      middlewares:
+        - audiobookshelf-strip
+    calcom:
+      rule: PathPrefix(`/calcom`)
+      entrypoints:
+        - web
+      service: calcom
+      middlewares:
+        - calcom-strip
+    changedetection:
+      rule: PathPrefix(`/changedetection`)
+      entrypoints:
+        - web
+      service: changedetection
+      middlewares:
+        - changedetection-strip
+    filebrowser:
+      rule: PathPrefix(`/filebrowser`)
+      entrypoints:
+        - web
+      service: filebrowser
+      middlewares:
+        - filebrowser-strip
+    homepage:
+      rule: PathPrefix(`/homepage`)
+      entrypoints:
+        - web
+      service: homepage
+      middlewares:
+        - homepage-strip
+    libreddit:
+      rule: PathPrefix(`/libreddit`)
+      entrypoints:
+        - web
+      service: libreddit
+      middlewares:
+        - libreddit-strip
+    n8n:
+      rule: PathPrefix(`/n8n`)
+      entrypoints:
+        - web
+      service: n8n
+      middlewares:
+        - n8n-strip
+    pocketbase:
+      rule: PathPrefix(`/pocketbase`)
+      entrypoints:
+        - web
+      service: pocketbase
+      middlewares:
+        - pocketbase-strip
+    uptime-kuma:
+      rule: PathPrefix(`/uptime-kuma`)
+      entrypoints:
+        - web
+      service: uptime-kuma
+      middlewares:
+        - uptime-kuma-strip
+  services:
+    appwrite:
+      loadBalancer:
+        servers:
+          -
+            url: http://lcb-appwrite:80
+    audiobookshelf:
+      loadBalancer:
+        servers:
+          -
+            url: http://lcb-audiobookshelf:80
+    calcom:
+      loadBalancer:
+        servers:
+          -
+            url: http://lcb-calcom:3000
+    changedetection:
+      loadBalancer:
+        servers:
+          -
+            url: http://lcb-changedetection:5000
+    filebrowser:
+      loadBalancer:
+        servers:
+          -
+            url: http://lcb-filebrowser:80
+    homepage:
+      loadBalancer:
+        servers:
+          -
+            url: http://lcb-homepage:3000
+    libreddit:
+      loadBalancer:
+        servers:
+          -
+            url: http://lcb-libreddit:8080
+    n8n:
+      loadBalancer:
+        servers:
+          -
+            url: http://lcb-n8n:5678
+    pocketbase:
+      loadBalancer:
+        servers:
+          -
+            url: http://lcb-pocketbase:8090
+    uptime-kuma:
+      loadBalancer:
+        servers:
+          -
+            url: http://lcb-uptime-kuma:3001
+  middlewares:
+    appwrite-strip:
+      stripprefix:
+        prefixes:
+          - /appwrite
+    audiobookshelf-strip:
+      stripprefix:
+        prefixes:
+          - /audiobookshelf
+    calcom-strip:
+      stripprefix:
+        prefixes:
+          - /calcom
+    changedetection-strip:
+      stripprefix:
+        prefixes:
+          - /changedetection
+    filebrowser-strip:
+      stripprefix:
+        prefixes:
+          - /filebrowser
+    homepage-strip:
+      stripprefix:
+        prefixes:
+          - /homepage
+    libreddit-strip:
+      stripprefix:
+        prefixes:
+          - /libreddit
+    n8n-strip:
+      stripprefix:
+        prefixes:
+          - /n8n
+    pocketbase-strip:
+      stripprefix:
+        prefixes:
+          - /pocketbase
+    uptime-kuma-strip:
+      stripprefix:
+        prefixes:
+          - /uptime-kuma

@@ -1,0 +1,74 @@
+rules:
+  - id: javascript-security
+    pattern: |
+      eval(...)
+    message: Dangerous use of eval()
+    languages: [javascript]
+    severity: ERROR
+    
+  - id: sql-injection
+    pattern: |
+      $X + "..."
+    message: Potential SQL injection
+    languages: [javascript, python]
+    severity: WARNING
+    
+  - id: hardcoded-secret
+    pattern: |
+      (password|secret|api_key|token) = "..."
+    message: Hardcoded credentials detected
+    languages: [javascript, python]
+    severity: ERROR
+    
+  - id: weak-crypto
+    pattern: |
+      crypto.createHash("md5") | crypto.createHash("sha1")
+    message: Weak cryptographic hash algorithm
+    languages: [javascript]
+    severity: WARNING
+    
+  - id: path-traversal
+    pattern: |
+      fs.readFileSync(..., ...)
+    message: Potential path traversal vulnerability
+    languages: [javascript]
+    severity: WARNING
+    
+  - id: xss-vulnerability
+    pattern: |
+      ...innerHTML = ...
+    message: Potential XSS vulnerability
+    languages: [javascript]
+    severity: WARNING
+
+# OWASP Top 10 rules
+  - id: owasp-a1-injection
+    patterns:
+      - pattern-either:
+          - pattern: $X.query(...)
+          - pattern: $X.execute(...)
+    message: Potential SQL/NoSQL injection
+    languages: [javascript, python]
+    severity: ERROR
+    
+  - id: owasp-a2-auth
+    pattern: |
+      if ($USER == "...") { ... }
+    message: Weak authentication check
+    languages: [javascript, python]
+    severity: WARNING
+    
+  - id: owasp-a3-sensitive-data
+    pattern: |
+      console.log($SECRET)
+    message: Sensitive data exposure in logs
+    languages: [javascript]
+    severity: WARNING
+
+# Include recommended rule sets
+include:
+  - p/security-audit
+  - p/owasp-top-ten
+  - p/javascript
+  - p/python
+

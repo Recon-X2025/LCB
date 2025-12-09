@@ -1,0 +1,11 @@
+{
+  "name": "audiobookshelf",
+  "docker": "ghcr.io/advplyr/audiobookshelf:latest",
+  "ports": [80],
+  "volumes": ["/config", "/metadata", "/podcasts"],
+  "public": true,
+  "url": "/audiobookshelf",
+  "healthcheck": "/api/health",
+  "description": "Self-hosted audiobook and podcast server"
+}
+

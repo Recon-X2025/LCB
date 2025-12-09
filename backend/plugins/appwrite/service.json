@@ -1,0 +1,11 @@
+{
+  "name": "appwrite",
+  "docker": "appwrite/appwrite:1.5",
+  "ports": [80],
+  "volumes": ["/storage"],
+  "public": true,
+  "url": "/appwrite",
+  "healthcheck": "/health",
+  "description": "Backend-as-a-Service platform"
+}
+

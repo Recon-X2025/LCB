@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765129777143-41f43b154ca9da79",
+  "parentTraceId": null,
+  "startTime": 1765129777143,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765129777162,
+      "endTime": 1765129777162,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/libreddit",
+        "statusCode": 503
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 503,
+    "responseTime": 18.591292023658752
+  },
+  "endTime": 1765129777162,
+  "duration": 19
+}

@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765128542110-2642006fbd3a3924",
+  "parentTraceId": null,
+  "startTime": 1765128542110,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765128542137,
+      "endTime": 1765128542137,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/uptime-kuma/manifest.json",
+        "statusCode": 200
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 200,
+    "responseTime": 26.904625058174133
+  },
+  "endTime": 1765128542137,
+  "duration": 27
+}

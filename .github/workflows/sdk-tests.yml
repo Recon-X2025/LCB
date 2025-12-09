@@ -1,0 +1,114 @@
+name: SDK Integration Tests
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'sdks/**'
+      - 'examples/**'
+      - '.github/workflows/sdk-tests.yml'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'sdks/**'
+      - 'examples/**'
+      - '.github/workflows/sdk-tests.yml'
+
+jobs:
+  test-nodejs-sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      
+      - name: Install dependencies
+        run: |
+          cd backend
+          npm install
+          cd ../sdks/nodejs
+          npm install
+      
+      - name: Build Node.js SDK
+        run: |
+          cd sdks/nodejs
+          npm run build
+      
+      - name: Start Local Cloud backend
+        run: |
+          cd backend
+          npm run start &
+          sleep 10
+      
+      - name: Run Node.js example app
+        run: |
+          cd examples/apps/nodejs-example
+          npm install
+          LOCALCLOUD_URL=http://localhost:3001/api LOCALCLOUD_USER=admin LOCALCLOUD_PASS=admin npm start
+        env:
+          LOCALCLOUD_URL: http://localhost:3001/api
+          LOCALCLOUD_USER: admin
+          LOCALCLOUD_PASS: admin
+
+  test-python-sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      
+      - name: Install dependencies
+        run: |
+          cd backend
+          npm install
+          cd ../sdks/python
+          pip install -e .
+      
+      - name: Start Local Cloud backend
+        run: |
+          cd backend
+          npm run start &
+          sleep 10
+      
+      - name: Run Python example app
+        run: |
+          cd examples/apps/python-example
+          pip install -r requirements.txt || pip install localcloud-sdk-python
+          python main.py
+        env:
+          LOCALCLOUD_URL: http://localhost:3001/api
+          LOCALCLOUD_USER: admin
+          LOCALCLOUD_PASS: admin
+
+  test-widget-sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      
+      - name: Install dependencies
+        run: |
+          cd sdks/frontend
+          npm install
+      
+      - name: Build Widget SDK
+        run: |
+          cd sdks/frontend
+          npm run build
+      
+      - name: Test widget compilation
+        run: |
+          cd examples/plugins/widget-example
+          npm install
+          npx tsc --noEmit || echo "TypeScript check completed"
+

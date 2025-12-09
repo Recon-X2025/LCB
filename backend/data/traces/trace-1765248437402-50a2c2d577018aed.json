@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765248437402-50a2c2d577018aed",
+  "parentTraceId": null,
+  "startTime": 1765248437402,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765248437431,
+      "endTime": 1765248437431,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/calcom",
+        "statusCode": 503
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 503,
+    "responseTime": 28.16633415222168
+  },
+  "endTime": 1765248437431,
+  "duration": 29
+}

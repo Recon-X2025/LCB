@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765128543193-05e86eff1e645b34",
+  "parentTraceId": null,
+  "startTime": 1765128543193,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765128543193,
+      "endTime": 1765128543193,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/socket.io/?EIO=4&transport=polling&t=zyklyr76",
+        "statusCode": 404
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 404,
+    "responseTime": 0.6659998893737793
+  },
+  "endTime": 1765128543193,
+  "duration": 0
+}

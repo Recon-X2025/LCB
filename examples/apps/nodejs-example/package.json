@@ -1,0 +1,14 @@
+{
+  "name": "localcloud-app-example-nodejs",
+  "version": "1.0.0",
+  "description": "Example Node.js app using Local Cloud SDK",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@localcloud/sdk-nodejs": "file:../../sdks/nodejs"
+  }
+}
+

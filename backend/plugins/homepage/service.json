@@ -1,0 +1,11 @@
+{
+  "name": "homepage",
+  "docker": "ghcr.io/gethomepage/homepage:latest",
+  "ports": [3000],
+  "volumes": ["/config"],
+  "public": true,
+  "url": "/homepage",
+  "healthcheck": "/health",
+  "description": "A highly customizable homepage with service links"
+}
+

@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765249710322-172a3cb6e820f4ae",
+  "parentTraceId": null,
+  "startTime": 1765249710322,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765249710323,
+      "endTime": 1765249710323,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/api/federation/regions",
+        "statusCode": 404
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 404,
+    "responseTime": 0.2331249713897705
+  },
+  "endTime": 1765249710323,
+  "duration": 1
+}

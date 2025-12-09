@@ -1,0 +1,386 @@
+import { createStorage } from '../../src/core/storage.js';
+import { writeFile, readFile, mkdir, unlink } from 'fs/promises';
+import { join, dirname } from 'path';
+import { existsSync } from 'fs';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
+let storage = null;
+let filesBasePath = null;
+let fastifyInstance = null;
+
+/**
+ * Register API routes for file-storage service
+ */
+export function registerRoutes(fastify) {
+  fastifyInstance = fastify;
+  
+  // Upload a file
+  fastify.post('/api/file-storage/upload', async (request, reply) => {
+    const { filename, content, metadata = {} } = request.body;
+    
+    if (!filename || !content) {
+      return reply.code(400).send({
+        error: 'filename and content are required'
+      });
+    }
+    
+    try {
+      // Save file content
+      const filePath = join(filesBasePath, filename);
+      await writeFile(filePath, content, 'utf-8');
+      
+      // Save metadata
+      const fileMetadata = {
+        filename,
+        path: filePath,
+        size: content.length,
+        uploadedAt: new Date().toISOString(),
+        ...metadata
+      };
+      
+      await storage.set(`file:${filename}`, fileMetadata);
+      
+      return {
+        filename,
+        metadata: fileMetadata,
+        message: 'File uploaded successfully'
+      };
+    } catch (err) {
+      return reply.code(500).send({
+        error: err.message
+      });
+    }
+  });
+  
+  // Download a file
+  fastify.get('/api/file-storage/:filename', async (request, reply) => {
+    const { filename } = request.params;
+    
+    try {
+      const metadata = await storage.get(`file:${filename}`);
+      
+      if (!metadata) {
+        return reply.code(404).send({
+          error: 'File not found'
+        });
+      }
+      
+      const filePath = join(filesBasePath, filename);
+      
+      if (!existsSync(filePath)) {
+        return reply.code(404).send({
+          error: 'File content not found'
+        });
+      }
+      
+      const content = await readFile(filePath, 'utf-8');
+      
+      return {
+        filename,
+        content,
+        metadata
+      };
+    } catch (err) {
+      return reply.code(500).send({
+        error: err.message
+      });
+    }
+  });
+  
+  // Get file metadata
+  fastify.get('/api/file-storage/:filename/metadata', async (request, reply) => {
+    const { filename } = request.params;
+    
+    try {
+      const metadata = await storage.get(`file:${filename}`);
+      
+      if (!metadata) {
+        return reply.code(404).send({
+          error: 'File not found'
+        });
+      }
+      
+      return { filename, metadata };
+    } catch (err) {
+      return reply.code(500).send({
+        error: err.message
+      });
+    }
+  });
+  
+  // Delete a file
+  fastify.delete('/api/file-storage/:filename', async (request, reply) => {
+    const { filename } = request.params;
+    
+    try {
+      const metadata = await storage.get(`file:${filename}`);
+      
+      if (!metadata) {
+        return reply.code(404).send({
+          error: 'File not found'
+        });
+      }
+      
+      // Delete file content
+      const filePath = join(filesBasePath, filename);
+      if (existsSync(filePath)) {
+        await unlink(filePath);
+      }
+      
+      // Delete metadata
+      await storage.delete(`file:${filename}`);
+      
+      return {
+        filename,
+        message: 'File deleted successfully'
+      };
+    } catch (err) {
+      return reply.code(500).send({
+        error: err.message
+      });
+    }
+  });
+  
+  // List all files
+  fastify.get('/api/file-storage', async (request, reply) => {
+    try {
+      // Simplified - would need to scan storage in production
+      return { files: [], message: 'File listing not fully implemented' };
+    } catch (err) {
+      return reply.code(500).send({
+        error: err.message
+      });
+    }
+  });
+
+  // Bucket management endpoints (S3-like)
+  // Create bucket
+  fastify.post('/api/file-storage/buckets', async (request, reply) => {
+    const { name } = request.body;
+    
+    if (!name) {
+      return reply.code(400).send({
+        error: 'name is required'
+      });
+    }
+    
+    try {
+      const bucketKey = `bucket:${name}`;
+      const existing = await storage.get(bucketKey);
+      
+      if (existing) {
+        return reply.code(409).send({
+          error: 'Bucket already exists'
+        });
+      }
+      
+      const bucketPath = join(filesBasePath, 'buckets', name);
+      if (!existsSync(bucketPath)) {
+        await mkdir(bucketPath, { recursive: true });
+      }
+      
+      const bucketMetadata = {
+        name,
+        path: bucketPath,
+        createdAt: new Date().toISOString(),
+        fileCount: 0
+      };
+      
+      await storage.set(bucketKey, bucketMetadata);
+      
+      // Add to bucket list
+      const bucketListKey = 'bucket-list';
+      let bucketList = await storage.get(bucketListKey) || [];
+      if (!bucketList.includes(name)) {
+        bucketList.push(name);
+        await storage.set(bucketListKey, bucketList);
+      }
+      
+      return {
+        bucket: bucketMetadata,
+        message: 'Bucket created successfully'
+      };
+    } catch (err) {
+      return reply.code(500).send({
+        error: err.message
+      });
+    }
+  });
+
+  // List buckets
+  fastify.get('/api/file-storage/buckets', async (request, reply) => {
+    try {
+      // Store bucket list separately for easy retrieval
+      const bucketListKey = 'bucket-list';
+      let bucketList = await storage.get(bucketListKey) || [];
+      
+      // Fetch bucket metadata for each bucket
+      const buckets = [];
+      for (const bucketName of bucketList) {
+        const bucketKey = `bucket:${bucketName}`;
+        const bucket = await storage.get(bucketKey);
+        if (bucket) {
+          buckets.push(bucket);
+        }
+      }
+      
+      return { buckets };
+    } catch (err) {
+      return reply.code(500).send({
+        error: err.message
+      });
+    }
+  });
+
+  // Upload file to bucket
+  fastify.post('/api/file-storage/buckets/:bucketName/files', async (request, reply) => {
+    const { bucketName } = request.params;
+    const { fileName, content } = request.body;
+    
+    if (!fileName || !content) {
+      return reply.code(400).send({
+        error: 'fileName and content are required'
+      });
+    }
+    
+    try {
+      const bucketKey = `bucket:${bucketName}`;
+      const bucket = await storage.get(bucketKey);
+      
+      if (!bucket) {
+        return reply.code(404).send({
+          error: 'Bucket not found'
+        });
+      }
+      
+      const filePath = join(bucket.path, fileName);
+      const fileContent = Buffer.from(content, 'base64');
+      
+      await writeFile(filePath, fileContent);
+      
+      const fileMetadata = {
+        fileName,
+        bucket: bucketName,
+        path: filePath,
+        size: fileContent.length,
+        uploadedAt: new Date().toISOString()
+      };
+      
+      await storage.set(`bucket-file:${bucketName}:${fileName}`, fileMetadata);
+      
+      // Update bucket file count
+      bucket.fileCount = (bucket.fileCount || 0) + 1;
+      await storage.set(bucketKey, bucket);
+      
+      return {
+        file: fileMetadata,
+        message: 'File uploaded successfully'
+      };
+    } catch (err) {
+      return reply.code(500).send({
+        error: err.message
+      });
+    }
+  });
+
+  // Download file from bucket
+  fastify.get('/api/file-storage/buckets/:bucketName/files/:fileName', async (request, reply) => {
+    const { bucketName, fileName } = request.params;
+    
+    try {
+      const bucketKey = `bucket:${bucketName}`;
+      const bucket = await storage.get(bucketKey);
+      
+      if (!bucket) {
+        return reply.code(404).send({
+          error: 'Bucket not found'
+        });
+      }
+      
+      const fileKey = `bucket-file:${bucketName}:${fileName}`;
+      const fileMetadata = await storage.get(fileKey);
+      
+      if (!fileMetadata) {
+        return reply.code(404).send({
+          error: 'File not found'
+        });
+      }
+      
+      const filePath = join(bucket.path, fileName);
+      if (!existsSync(filePath)) {
+        return reply.code(404).send({
+          error: 'File content not found'
+        });
+      }
+      
+      const fileContent = await readFile(filePath);
+      
+      return {
+        fileName,
+        bucket: bucketName,
+        content: fileContent.toString('base64'),
+        metadata: fileMetadata
+      };
+    } catch (err) {
+      return reply.code(500).send({
+        error: err.message
+      });
+    }
+  });
+}
+
+/**
+ * Start the file-storage service
+ */
+export async function start() {
+  console.log('🚀 Starting File Storage service...');
+  
+  // Initialize storage
+  storage = createStorage('sqlite', {
+    dbPath: './data/file-storage.db'
+  });
+  
+  // Initialize files directory
+  filesBasePath = join(__dirname, '../../../data/files');
+  if (!existsSync(filesBasePath)) {
+    await mkdir(filesBasePath, { recursive: true });
+  }
+  
+  // Initialize buckets directory
+  const bucketsPath = join(filesBasePath, 'buckets');
+  if (!existsSync(bucketsPath)) {
+    await mkdir(bucketsPath, { recursive: true });
+  }
+  
+  return {
+    startedAt: new Date().toISOString(),
+    status: 'running',
+    storage: 'sqlite',
+    filesPath: filesBasePath
+  };
+}
+
+/**
+ * Stop the file-storage service
+ */
+export async function stop(instance) {
+  console.log('🛑 Stopping File Storage service...');
+  
+  if (storage && storage.adapter && storage.adapter.close) {
+    storage.adapter.close();
+  }
+  
+  storage = null;
+  fastifyInstance = null;
+  
+  if (instance) {
+    instance.status = 'stopped';
+    instance.stoppedAt = new Date().toISOString();
+  }
+  
+  console.log('✓ File Storage service stopped');
+}
+

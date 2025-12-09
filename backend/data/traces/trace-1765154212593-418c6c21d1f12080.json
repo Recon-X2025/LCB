@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765154212593-418c6c21d1f12080",
+  "parentTraceId": null,
+  "startTime": 1765154212593,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765154212626,
+      "endTime": 1765154212626,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/pocketbase/libs/prism/prism.min.js",
+        "statusCode": 404
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 404,
+    "responseTime": 32.66529190540314
+  },
+  "endTime": 1765154212626,
+  "duration": 33
+}

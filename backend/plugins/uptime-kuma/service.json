@@ -1,0 +1,11 @@
+{
+  "name": "uptime-kuma",
+  "docker": "louislam/uptime-kuma:1",
+  "ports": [3001],
+  "volumes": ["/app/data"],
+  "public": true,
+  "url": "/uptime-kuma",
+  "healthcheck": "/api/status-page/heartbeat",
+  "description": "Uptime monitoring tool"
+}
+

@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765154212628-d37308e8e75781a1",
+  "parentTraceId": null,
+  "startTime": 1765154212628,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765154212656,
+      "endTime": 1765154212656,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/pocketbase/libs/tinymce/skins/content/default/content.min.css",
+        "statusCode": 404
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 404,
+    "responseTime": 27.963249921798706
+  },
+  "endTime": 1765154212656,
+  "duration": 28
+}

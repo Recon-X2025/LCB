@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765154392131-fdad7a9bf64ad482",
+  "parentTraceId": null,
+  "startTime": 1765154392131,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765154392174,
+      "endTime": 1765154392174,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/audiobookshelf/api/tasks?include=queue",
+        "statusCode": 200
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 200,
+    "responseTime": 43.5092499256134
+  },
+  "endTime": 1765154392174,
+  "duration": 43
+}

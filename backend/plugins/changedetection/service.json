@@ -1,0 +1,11 @@
+{
+  "name": "changedetection",
+  "docker": "linuxserver/changedetection.io:latest",
+  "ports": [5000],
+  "volumes": ["/config"],
+  "public": true,
+  "url": "/changedetection",
+  "healthcheck": "/health",
+  "description": "Website change detection and monitoring"
+}
+

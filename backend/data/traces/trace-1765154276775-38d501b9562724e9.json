@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765154276775-38d501b9562724e9",
+  "parentTraceId": null,
+  "startTime": 1765154276775,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765154276822,
+      "endTime": 1765154276822,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/uptime-kuma/icon.svg",
+        "statusCode": 304
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 304,
+    "responseTime": 46.93079102039337
+  },
+  "endTime": 1765154276822,
+  "duration": 47
+}

@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765249706207-6c1abf47d1f77407",
+  "parentTraceId": null,
+  "startTime": 1765249706207,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765249706208,
+      "endTime": 1765249706208,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/api/mesh/services",
+        "statusCode": 404
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 404,
+    "responseTime": 0.27016592025756836
+  },
+  "endTime": 1765249706208,
+  "duration": 1
+}

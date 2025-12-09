@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pricing - Local Cloud in a Box</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            color: white;
+            padding: 40px 0;
+        }
+        
+        header h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+        
+        header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .pricing-toggle {
+            text-align: center;
+            margin: 30px 0;
+            color: white;
+        }
+        
+        .toggle-switch {
+            display: inline-flex;
+            align-items: center;
+            gap: 15px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px 20px;
+            border-radius: 50px;
+        }
+        
+        .toggle-switch input[type="checkbox"] {
+            width: 50px;
+            height: 25px;
+            appearance: none;
+            background: #ccc;
+            border-radius: 25px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .toggle-switch input[type="checkbox"]:checked {
+            background: #4CAF50;
+        }
+        
+        .toggle-switch input[type="checkbox"]::before {
+            content: '';
+            position: absolute;
+            width: 21px;
+            height: 21px;
+            border-radius: 50%;
+            background: white;
+            top: 2px;
+            left: 2px;
+            transition: left 0.3s;
+        }
+        
+        .toggle-switch input[type="checkbox"]:checked::before {
+            left: 27px;
+        }
+        
+        .pricing-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            margin-top: 40px;
+        }
+        
+        .pricing-card {
+            background: white;
+            border-radius: 15px;
+            padding: 40px 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s, box-shadow 0.3s;
+            position: relative;
+        }
+        
+        .pricing-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+        }
+        
+        .pricing-card.featured {
+            border: 3px solid #667eea;
+            transform: scale(1.05);
+        }
+        
+        .pricing-card.featured::before {
+            content: 'POPULAR';
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #667eea;
+            color: white;
+            padding: 5px 20px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+        
+        .plan-name {
+            font-size: 1.8em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        .plan-description {
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+        }
+        
+        .price {
+            font-size: 3em;
+            font-weight: bold;
+            color: #667eea;
+            margin: 20px 0;
+        }
+        
+        .price .period {
+            font-size: 0.4em;
+            color: #999;
+            font-weight: normal;
+        }
+        
+        .price .annual-discount {
+            font-size: 0.3em;
+            color: #4CAF50;
+            display: block;
+            margin-top: 5px;
+        }
+        
+        .cta-button {
+            width: 100%;
+            padding: 15px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin: 20px 0;
+        }
+        
+        .cta-button:hover {
+            background: #5568d3;
+        }
+        
+        .cta-button.secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+        
+        .cta-button.secondary:hover {
+            background: #e0e0e0;
+        }
+        
+        .features {
+            list-style: none;
+            margin: 30px 0;
+        }
+        
+        .features li {
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .features li:last-child {
+            border-bottom: none;
+        }
+        
+        .features li::before {
+            content: '✓';
+            color: #4CAF50;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+        
+        .features li.limited {
+            color: #999;
+        }
+        
+        .features li.limited::before {
+            content: '○';
+            color: #999;
+        }
+        
+        .enterprise-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .enterprise-card .plan-name,
+        .enterprise-card .plan-description,
+        .enterprise-card .price {
+            color: white;
+        }
+        
+        .enterprise-card .cta-button {
+            background: white;
+            color: #667eea;
+        }
+        
+        .enterprise-card .cta-button:hover {
+            background: #f0f0f0;
+        }
+        
+        .faq {
+            margin-top: 60px;
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        .faq h2 {
+            margin-bottom: 30px;
+            color: #333;
+        }
+        
+        .faq-item {
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .faq-item:last-child {
+            border-bottom: none;
+        }
+        
+        .faq-item h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .faq-item p {
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Choose Your Plan</h1>
+            <p>Start free, upgrade as you grow</p>
+        </header>
+        
+        <div class="pricing-toggle">
+            <div class="toggle-switch">
+                <span>Monthly</span>
+                <input type="checkbox" id="billing-toggle" onchange="toggleBilling()">
+                <span>Annual</span>
+                <span id="save-badge" style="background: #4CAF50; color: white; padding: 5px 10px; border-radius: 15px; font-size: 0.9em; display: none;">Save up to 22%</span>
+            </div>
+        </div>
+        
+        <div class="pricing-grid">
+            <!-- Free Tier -->
+            <div class="pricing-card">
+                <div class="plan-name">Free</div>
+                <div class="plan-description">Perfect for personal projects</div>
+                <div class="price">$0<span class="period">/month</span></div>
+                <button class="cta-button secondary" onclick="window.location.href='/signup?plan=free'">Get Started</button>
+                <ul class="features">
+                    <li>Single-node deployment</li>
+                    <li>1 tenant</li>
+                    <li>3 functions</li>
+                    <li>100MB storage</li>
+                    <li>Local-only</li>
+                    <li>Community support</li>
+                    <li>Basic monitoring</li>
+                </ul>
+            </div>
+            
+            <!-- Pro Tier -->
+            <div class="pricing-card">
+                <div class="plan-name">Pro</div>
+                <div class="plan-description">For solo developers</div>
+                <div class="price">
+                    <span id="pro-price">$9</span><span class="period">/month</span>
+                    <span class="annual-discount" id="pro-discount" style="display: none;">$7/month billed annually</span>
+                </div>
+                <button class="cta-button" onclick="window.location.href='/signup?plan=pro'">Start Free Trial</button>
+                <ul class="features">
+                    <li>Local cluster (up to 3 nodes)</li>
+                    <li>5 tenants</li>
+                    <li>10 functions</li>
+                    <li>5GB storage</li>
+                    <li>Email support (48h)</li>
+                    <li>Basic backups</li>
+                    <li>Snapshots</li>
+                    <li>Plugin marketplace</li>
+                </ul>
+            </div>
+            
+            <!-- Team Tier -->
+            <div class="pricing-card featured">
+                <div class="plan-name">Team</div>
+                <div class="plan-description">For small to medium teams</div>
+                <div class="price">
+                    <span id="team-price">$49</span><span class="period">/seat/month</span>
+                    <span class="annual-discount" id="team-discount" style="display: none;">$41.58/seat/month billed annually</span>
+                </div>
+                <button class="cta-button" onclick="window.location.href='/signup?plan=team'">Start Free Trial</button>
+                <ul class="features">
+                    <li>High-availability storage</li>
+                    <li>Automated backups</li>
+                    <li>Backup export (.lcbundle)</li>
+                    <li>SSO (SAML/OIDC)</li>
+                    <li>Compliance profiles</li>
+                    <li>Priority support (24h)</li>
+                    <li>Advanced monitoring</li>
+                    <li>Plugin marketplace (paid)</li>
+                    <li>Multi-tenant management</li>
+                    <li>Audit logging</li>
+                </ul>
+            </div>
+            
+            <!-- Enterprise Tier -->
+            <div class="pricing-card enterprise-card">
+                <div class="plan-name">Enterprise</div>
+                <div class="plan-description">For large organizations</div>
+                <div class="price">Custom</div>
+                <button class="cta-button" onclick="window.location.href='/contact?plan=enterprise'">Contact Sales</button>
+                <ul class="features">
+                    <li>Unlimited everything</li>
+                    <li>Full SSO (SAML/OIDC/LDAP)</li>
+                    <li>Advanced compliance (HIPAA, GDPR)</li>
+                    <li>Hotline support (HBO)</li>
+                    <li>White-glove onboarding</li>
+                    <li>Dedicated account manager</li>
+                    <li>Custom features</li>
+                    <li>Source code license</li>
+                    <li>Training & certification</li>
+                    <li>White-label OEM</li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="faq">
+            <h2>Frequently Asked Questions</h2>
+            
+            <div class="faq-item">
+                <h3>Can I change plans later?</h3>
+                <p>Yes! You can upgrade or downgrade your plan at any time. Changes take effect immediately, and we'll prorate the billing.</p>
+            </div>
+            
+            <div class="faq-item">
+                <h3>What happens if I exceed my plan limits?</h3>
+                <p>We'll notify you when you're approaching your limits. You can upgrade your plan or purchase additional capacity.</p>
+            </div>
+            
+            <div class="faq-item">
+                <h3>Do you offer refunds?</h3>
+                <p>Yes, we offer a 30-day money-back guarantee for annual plans. Monthly plans can be cancelled anytime with no penalty.</p>
+            </div>
+            
+            <div class="faq-item">
+                <h3>Is there a free trial?</h3>
+                <p>Yes! Pro and Team plans come with a 14-day free trial. No credit card required.</p>
+            </div>
+            
+            <div class="faq-item">
+                <h3>What payment methods do you accept?</h3>
+                <p>We accept all major credit cards, PayPal, and for Enterprise customers, we can arrange wire transfers and purchase orders.</p>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function toggleBilling() {
+            const toggle = document.getElementById('billing-toggle');
+            const saveBadge = document.getElementById('save-badge');
+            const proPrice = document.getElementById('pro-price');
+            const proDiscount = document.getElementById('pro-discount');
+            const teamPrice = document.getElementById('team-price');
+            const teamDiscount = document.getElementById('team-discount');
+            
+            if (toggle.checked) {
+                // Annual billing
+                proPrice.textContent = '$84';
+                proDiscount.style.display = 'block';
+                teamPrice.textContent = '$499';
+                teamDiscount.style.display = 'block';
+                saveBadge.style.display = 'inline-block';
+            } else {
+                // Monthly billing
+                proPrice.textContent = '$9';
+                proDiscount.style.display = 'none';
+                teamPrice.textContent = '$49';
+                teamDiscount.style.display = 'none';
+                saveBadge.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
+

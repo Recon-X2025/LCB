@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765154218004-df1119ac933e655a",
+  "parentTraceId": null,
+  "startTime": 1765154218005,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765154218005,
+      "endTime": 1765154218005,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/.well-known/appspecific/com.chrome.devtools.json",
+        "statusCode": 404
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 404,
+    "responseTime": 0.8770830631256104
+  },
+  "endTime": 1765154218005,
+  "duration": 0
+}

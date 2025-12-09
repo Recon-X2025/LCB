@@ -1,0 +1,31 @@
+{
+  "id": "com.example.free-analytics",
+  "name": "Free Analytics",
+  "version": "1.0.0",
+  "description": "Basic analytics and metrics tracking plugin",
+  "author": {
+    "name": "Example Developer",
+    "email": "dev@example.com"
+  },
+  "license": "MIT",
+  "keywords": ["analytics", "metrics", "tracking"],
+  "categories": ["analytics"],
+  "entryPoints": {
+    "main": "./lib/index.js"
+  },
+  "permissions": {
+    "kv": ["analytics-data"],
+    "http": ["routes"]
+  },
+  "httpRoutes": [
+    {
+      "path": "/api/plugin/analytics/stats",
+      "method": "GET",
+      "handler": "./routes/stats.js"
+    }
+  ],
+  "pricing": {
+    "type": "free"
+  }
+}
+

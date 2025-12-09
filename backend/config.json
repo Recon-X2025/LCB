@@ -1,0 +1,12 @@
+{
+  "storage": {
+    "engine": "local-kv",
+    "options": {}
+  },
+  "cluster": {
+    "enabled": false,
+    "replicationFactor": 3,
+    "multicastPort": 8888,
+    "clusterPort": 8889
+  }
+}

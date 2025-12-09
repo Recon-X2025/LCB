@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765154059787-24517d07329f8c59",
+  "parentTraceId": null,
+  "startTime": 1765154059787,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765154059853,
+      "endTime": 1765154059853,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/homepage/api/widgets/resources?type=disk&target=/",
+        "statusCode": 502
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 502,
+    "responseTime": 66.5998340845108
+  },
+  "endTime": 1765154059853,
+  "duration": 66
+}

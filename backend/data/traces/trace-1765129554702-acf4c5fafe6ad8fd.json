@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765129554702-acf4c5fafe6ad8fd",
+  "parentTraceId": null,
+  "startTime": 1765129554702,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765129554732,
+      "endTime": 1765129554732,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/audiobookshelf",
+        "statusCode": 502
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 502,
+    "responseTime": 29.63983404636383
+  },
+  "endTime": 1765129554732,
+  "duration": 30
+}

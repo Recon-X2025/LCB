@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765154458682-5d43ea3e9247a303",
+  "parentTraceId": null,
+  "startTime": 1765154458682,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765154458683,
+      "endTime": 1765154458683,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/api/alerts/active",
+        "statusCode": 200
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 200,
+    "responseTime": 0.5953750610351562
+  },
+  "endTime": 1765154458683,
+  "duration": 1
+}

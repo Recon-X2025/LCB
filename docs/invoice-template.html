@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice Template - Local Cloud in a Box</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        @media print {
+            body {
+                margin: 0;
+                padding: 0;
+            }
+            .no-print {
+                display: none;
+            }
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #667eea;
+        }
+        
+        .logo {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .invoice-info {
+            text-align: right;
+        }
+        
+        .invoice-info h1 {
+            font-size: 2em;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .invoice-info p {
+            color: #666;
+            margin: 5px 0;
+        }
+        
+        .billing-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-bottom: 40px;
+        }
+        
+        .billing-box {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        
+        .billing-box h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+        
+        .billing-box p {
+            margin: 5px 0;
+            color: #666;
+        }
+        
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+        }
+        
+        .items-table thead {
+            background: #667eea;
+            color: white;
+        }
+        
+        .items-table th,
+        .items-table td {
+            padding: 15px;
+            text-align: left;
+        }
+        
+        .items-table tbody tr {
+            border-bottom: 1px solid #eee;
+        }
+        
+        .items-table tbody tr:hover {
+            background: #f9f9f9;
+        }
+        
+        .items-table .text-right {
+            text-align: right;
+        }
+        
+        .totals {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 30px;
+        }
+        
+        .totals-table {
+            width: 300px;
+        }
+        
+        .totals-table tr {
+            border-bottom: 1px solid #eee;
+        }
+        
+        .totals-table td {
+            padding: 10px;
+        }
+        
+        .totals-table td:first-child {
+            text-align: right;
+            color: #666;
+        }
+        
+        .totals-table td:last-child {
+            text-align: right;
+            font-weight: bold;
+        }
+        
+        .totals-table .total-row {
+            background: #667eea;
+            color: white;
+            font-size: 1.2em;
+        }
+        
+        .totals-table .total-row td {
+            padding: 15px 10px;
+        }
+        
+        .payment-info {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+        
+        .payment-info h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+        
+        .payment-info p {
+            margin: 5px 0;
+            color: #666;
+        }
+        
+        .footer {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+            text-align: center;
+            color: #999;
+            font-size: 0.9em;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        
+        .status-paid {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .status-pending {
+            background: #ff9800;
+            color: white;
+        }
+        
+        .status-overdue {
+            background: #f44336;
+            color: white;
+        }
+        
+        .no-print {
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .no-print button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            margin: 0 10px;
+        }
+        
+        .no-print button:hover {
+            background: #5568d3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div>
+                <div class="logo">Local Cloud in a Box</div>
+                <p style="margin-top: 10px; color: #666;">123 Cloud Street<br>San Francisco, CA 94105<br>United States</p>
+            </div>
+            <div class="invoice-info">
+                <h1>INVOICE <span class="status-badge status-paid">PAID</span></h1>
+                <p><strong>Invoice #:</strong> INV-2024-001234</p>
+                <p><strong>Date:</strong> January 15, 2024</p>
+                <p><strong>Due Date:</strong> February 15, 2024</p>
+            </div>
+        </div>
+        
+        <div class="billing-section">
+            <div class="billing-box">
+                <h3>Bill To:</h3>
+                <p><strong>Acme Corporation</strong></p>
+                <p>123 Business Ave</p>
+                <p>New York, NY 10001</p>
+                <p>United States</p>
+                <p style="margin-top: 10px;"><strong>Tax ID:</strong> 12-3456789</p>
+            </div>
+            
+            <div class="billing-box">
+                <h3>Ship To:</h3>
+                <p><strong>Acme Corporation</strong></p>
+                <p>123 Business Ave</p>
+                <p>New York, NY 10001</p>
+                <p>United States</p>
+                <p style="margin-top: 10px;"><strong>PO Number:</strong> PO-2024-001</p>
+            </div>
+        </div>
+        
+        <table class="items-table">
+            <thead>
+                <tr>
+                    <th>Description</th>
+                    <th>Quantity</th>
+                    <th class="text-right">Unit Price</th>
+                    <th class="text-right">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>
+                        <strong>Team Plan - Monthly Subscription</strong><br>
+                        <span style="color: #666; font-size: 0.9em;">5 seats × $49/month</span>
+                    </td>
+                    <td>1</td>
+                    <td class="text-right">$245.00</td>
+                    <td class="text-right">$245.00</td>
+                </tr>
+                <tr>
+                    <td>
+                        <strong>Plugin Marketplace - Premium Plugin</strong><br>
+                        <span style="color: #666; font-size: 0.9em;">Advanced Analytics Plugin</span>
+                    </td>
+                    <td>1</td>
+                    <td class="text-right">$29.00</td>
+                    <td class="text-right">$29.00</td>
+                </tr>
+                <tr>
+                    <td>
+                        <strong>Professional Services - Integration Support</strong><br>
+                        <span style="color: #666; font-size: 0.9em;">2 hours @ $200/hour</span>
+                    </td>
+                    <td>2</td>
+                    <td class="text-right">$200.00</td>
+                    <td class="text-right">$400.00</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <div class="totals">
+            <table class="totals-table">
+                <tr>
+                    <td>Subtotal:</td>
+                    <td>$674.00</td>
+                </tr>
+                <tr>
+                    <td>Tax (8.5%):</td>
+                    <td>$57.29</td>
+                </tr>
+                <tr class="total-row">
+                    <td>Total:</td>
+                    <td>$731.29</td>
+                </tr>
+            </table>
+        </div>
+        
+        <div class="payment-info">
+            <h3>Payment Information</h3>
+            <p><strong>Payment Method:</strong> Credit Card ending in 4242</p>
+            <p><strong>Payment Date:</strong> January 15, 2024</p>
+            <p><strong>Transaction ID:</strong> txn_abc123xyz789</p>
+            <p style="margin-top: 15px;"><strong>Thank you for your business!</strong></p>
+        </div>
+        
+        <div class="footer">
+            <p>This is an automatically generated invoice. For questions, please contact billing@localcloud.io</p>
+            <p style="margin-top: 10px;">Terms: Net 30. Late payments may incur a 1.5% monthly interest charge.</p>
+        </div>
+    </div>
+    
+    <div class="no-print">
+        <button onclick="window.print()">Print Invoice</button>
+        <button onclick="window.location.href='/download-invoice?inv=INV-2024-001234'">Download PDF</button>
+    </div>
+</body>
+</html>
+

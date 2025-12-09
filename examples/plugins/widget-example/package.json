@@ -1,0 +1,20 @@
+{
+  "name": "localcloud-widget-example",
+  "version": "1.0.0",
+  "description": "Example React widget plugin for Local Cloud in a Box",
+  "main": "src/Widget.tsx",
+  "localcloud": {
+    "widget": true,
+    "id": "example-widget",
+    "component": "./src/Widget.tsx"
+  },
+  "dependencies": {
+    "@localcloud/sdk-widget": "^1.0.0",
+    "react": "^18.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.0.0",
+    "typescript": "^5.0.0"
+  }
+}
+

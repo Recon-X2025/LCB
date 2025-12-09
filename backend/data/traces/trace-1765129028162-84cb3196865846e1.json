@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765129028162-84cb3196865846e1",
+  "parentTraceId": null,
+  "startTime": 1765129028162,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765129028193,
+      "endTime": 1765129028193,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/api/bookmarks",
+        "statusCode": 400
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 400,
+    "responseTime": 30.65391707420349
+  },
+  "endTime": 1765129028193,
+  "duration": 31
+}

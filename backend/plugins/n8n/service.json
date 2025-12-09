@@ -1,0 +1,11 @@
+{
+  "name": "n8n",
+  "docker": "n8nio/n8n:latest",
+  "ports": [5678],
+  "volumes": ["/home/node/.n8n"],
+  "public": true,
+  "url": "/n8n",
+  "healthcheck": "/healthz",
+  "description": "Workflow automation tool"
+}
+

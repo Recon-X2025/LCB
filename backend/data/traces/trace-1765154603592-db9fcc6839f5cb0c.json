@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765154603592-db9fcc6839f5cb0c",
+  "parentTraceId": null,
+  "startTime": 1765154603592,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765154603593,
+      "endTime": 1765154603593,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/api/event-bus/default/history?limit=20",
+        "statusCode": 500
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 500,
+    "responseTime": 0.7253749370574951
+  },
+  "endTime": 1765154603593,
+  "duration": 1
+}

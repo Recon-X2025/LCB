@@ -1,0 +1,11 @@
+{
+  "name": "filebrowser",
+  "docker": "filebrowser/filebrowser:latest",
+  "ports": [80],
+  "volumes": ["/srv", "/config"],
+  "public": true,
+  "url": "/filebrowser",
+  "healthcheck": "/health",
+  "description": "File browser and file manager"
+}
+

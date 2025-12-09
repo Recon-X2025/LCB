@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765124910779-b39485c59aac547a",
+  "parentTraceId": null,
+  "startTime": 1765124910779,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765124910780,
+      "endTime": 1765124910780,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/api/audit/immutable/segments",
+        "statusCode": 200
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 200,
+    "responseTime": 1.127416968345642
+  },
+  "endTime": 1765124910780,
+  "duration": 1
+}

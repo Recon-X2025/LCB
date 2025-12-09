@@ -1,0 +1,24 @@
+{
+  "name": "localcloud-plugin-example-nodejs",
+  "version": "1.0.0",
+  "description": "Example Node.js plugin for Local Cloud in a Box",
+  "main": "index.js",
+  "localcloud": {
+    "plugin": true,
+    "id": "example-nodejs",
+    "hooks": {
+      "onInstall": "./index.js",
+      "onEnable": "./index.js",
+      "onDisable": "./index.js",
+      "onUninstall": "./index.js",
+      "onUpgrade": "./index.js"
+    }
+  },
+  "keywords": [
+    "localcloud",
+    "plugin"
+  ],
+  "author": "",
+  "license": "MIT"
+}
+
