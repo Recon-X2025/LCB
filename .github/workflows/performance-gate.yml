@@ -21,20 +21,12 @@ jobs:
           repository: ${{ github.repository }}
           token: ${{ secrets.GITHUB_TOKEN }}
       
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-      
-      - name: Enable Corepack (for pnpm)
-        run: corepack enable
-      
       - name: Setup pnpm
         uses: pnpm/action-setup@v2
         with:
           version: 10
       
-      - name: Setup Node.js with pnpm cache
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -42,7 +34,8 @@ jobs:
       
       - name: Verify pnpm installation
         run: |
-          which pnpm
+          which pnpm || echo "pnpm not in PATH, checking with corepack..."
+          corepack enable || true
           pnpm --version
       
       - name: Install dependencies
