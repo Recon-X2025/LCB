@@ -3909,7 +3909,6 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
   // Search resources
   fastify.get('/api/federation/catalog/search', {
     preHandler: [optionalAuth]
-    preHandler: [authMiddleware, requirePermission('federation', 'get')]
   }, async (request, reply) => {
     try {
       const { q, type } = request.query;
@@ -4043,7 +4042,6 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
   // Get relay statistics
   fastify.get('/api/federation/relay/stats', {
     preHandler: [optionalAuth]
-    preHandler: [authMiddleware, requirePermission('federation', 'get')]
   }, async (request, reply) => {
     try {
       const { getMessageRelay } = await import('../federation/MessageRelay.js');
