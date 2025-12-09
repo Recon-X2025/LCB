@@ -29,6 +29,12 @@ await fastify.register(cookie, {
   secret: 'local-cloud-secret-key-change-in-production'
 });
 
+// Register health endpoint FIRST for immediate availability
+fastify.get('/health', async (request, reply) => {
+  return { status: 'ok', timestamp: new Date().toISOString() };
+});
+console.log('✓ Health endpoint registered (early)');
+
 // Register session support (disabled - using IdentityStore for session management)
 // await fastify.register(session, {
 //   cookieName: 'sessionId',
