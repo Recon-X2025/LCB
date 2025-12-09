@@ -92,8 +92,12 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
       const appPath = app.url || `/${app.name}`;
       const containerName = `lcb-${app.name}`;
       
-      // Register catch-all route for this app (must be before exact path)
+      // Register catch-all route for this app (must be before exact path, but skip dashboard)
       fastify.all(`${appPath}/*`, async (request, reply) => {
+        // Skip if this is the root dashboard route
+        if (request.url === '/' || request.url === '/dashboard' || request.url.startsWith('/dashboard')) {
+          return; // Let static file handler deal with it
+        }
         // Get container port dynamically
         const hostPort = await getContainerPort(containerName);
         if (!hostPort) {
@@ -1856,6 +1860,11 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
     preHandler: [authMiddleware, requirePermission('packages', 'remove')]
   }, async (request, reply) => {
     try {
+      if (!packageRegistry) {
+        return reply.code(503).send({
+          error: 'Package registry not available'
+        });
+      }
       const { name } = request.body;
       const tenant = request.user?.tenant || 'default';
       
@@ -1889,6 +1898,11 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
     preHandler: [authMiddleware, requirePermission('packages', 'update')]
   }, async (request, reply) => {
     try {
+      if (!packageRegistry) {
+        return reply.code(503).send({
+          error: 'Package registry not available'
+        });
+      }
       const { name } = request.params;
       const tenant = request.user?.tenant || 'default';
       
@@ -1915,6 +1929,11 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
     preHandler: [authMiddleware, requirePermission('packages', 'update')]
   }, async (request, reply) => {
     try {
+      if (!packageRegistry) {
+        return reply.code(503).send({
+          error: 'Package registry not available'
+        });
+      }
       const { name } = request.params;
       const tenant = request.user?.tenant || 'default';
       
@@ -3794,7 +3813,7 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
 
   // List federated regions
   fastify.get('/api/federation/regions', {
-    preHandler: [authMiddleware, requirePermission('federation', 'get')]
+    preHandler: [optionalAuth]
   }, async (request, reply) => {
     try {
       const { getFederationManager } = await import('../federation/FederationManager.js');
@@ -3889,6 +3908,7 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
 
   // Search resources
   fastify.get('/api/federation/catalog/search', {
+    preHandler: [optionalAuth]
     preHandler: [authMiddleware, requirePermission('federation', 'get')]
   }, async (request, reply) => {
     try {
@@ -4022,6 +4042,7 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
 
   // Get relay statistics
   fastify.get('/api/federation/relay/stats', {
+    preHandler: [optionalAuth]
     preHandler: [authMiddleware, requirePermission('federation', 'get')]
   }, async (request, reply) => {
     try {
