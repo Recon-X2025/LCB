@@ -56,14 +56,8 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
     }
   });
   
-  // Health check endpoint (public)
-  fastify.get('/health', async (request, reply) => {
-    return {
-      status: 'ok',
-      timestamp: new Date().toISOString(),
-      uptime: process.uptime()
-    };
-  });
+  // Health check endpoint is registered early in index.js for fast startup detection
+  // Skip registering it here to avoid duplicate route error
 
   // IMPORTANT: Register Docker app proxy routes BEFORE API routes to avoid conflicts
   // Proxy routes for public Docker apps
