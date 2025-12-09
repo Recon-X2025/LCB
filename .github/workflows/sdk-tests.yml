@@ -48,8 +48,27 @@ jobs:
       - name: Start Local Cloud backend
         run: |
           cd backend
-          npm run start &
-          sleep 10
+          pnpm start > ../backend.log 2>&1 &
+          BACKEND_PID=$!
+          echo $BACKEND_PID > ../backend.pid
+          echo "Waiting for backend to start..."
+          for i in {1..30}; do
+            if curl -sf http://localhost:3001/health > /dev/null 2>&1; then
+              echo "✓ Backend is ready"
+              break
+            fi
+            if ! kill -0 $BACKEND_PID 2>/dev/null; then
+              echo "❌ Backend process died!"
+              cat ../backend.log
+              exit 1
+            fi
+            sleep 1
+          done
+          if ! curl -sf http://localhost:3001/health > /dev/null 2>&1; then
+            echo "❌ Backend failed to start"
+            cat ../backend.log
+            exit 1
+          fi
       
       - name: Run Node.js example app
         run: |
