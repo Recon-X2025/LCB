@@ -35,58 +35,6 @@ fastify.get('/health', async (request, reply) => {
 });
 console.log('✓ Health endpoint registered (early)');
 
-// Register static file serving for frontend (BEFORE proxy routes)
-try {
-  const { existsSync } = await import('fs');
-  const { join } = await import('path');
-  const frontendDist = join(process.cwd(), 'frontend', 'dist');
-  
-  if (existsSync(frontendDist)) {
-    try {
-      const staticModule = await import('@fastify/static');
-      const staticPlugin = staticModule.default || staticModule;
-      
-      // Register static files
-      await fastify.register(staticPlugin, {
-        root: frontendDist,
-        prefix: '/',
-        index: ['index.html']
-      });
-      
-      // Explicit routes for dashboard and root to serve index.html
-      fastify.get('/dashboard', async (request, reply) => {
-        return reply.sendFile('index.html', frontendDist);
-      });
-      
-      fastify.get('/', async (request, reply) => {
-        return reply.sendFile('index.html', frontendDist);
-      });
-      
-      // SPA fallback for all non-API routes
-      fastify.setNotFoundHandler(async (request, reply) => {
-        if (request.url.startsWith('/api/')) {
-          return reply.code(404).send({ error: 'Not found' });
-        }
-        // Serve index.html for SPA routes
-        const indexPath = join(frontendDist, 'index.html');
-        if (existsSync(indexPath)) {
-          return reply.sendFile('index.html', frontendDist);
-        }
-        return reply.code(404).send({ error: 'Frontend not built' });
-      });
-      
-      console.log('✓ Frontend static files registered from:', frontendDist);
-    } catch (staticErr) {
-      console.warn('⚠️ @fastify/static registration failed:', staticErr.message);
-    }
-  } else {
-    console.log('⚠️ Frontend dist not found at:', frontendDist);
-    console.log('   Build frontend with: cd frontend && pnpm build');
-  }
-} catch (err) {
-  console.warn('Failed to register static files:', err.message);
-}
-
 // Register session support (disabled - using IdentityStore for session management)
 // await fastify.register(session, {
 //   cookieName: 'sessionId',
@@ -173,7 +121,69 @@ await functionRuntime.initialize();
 const triggerManager = new TriggerManager(functionRuntime);
 console.log('✓ Compute runtime initialized');
 
-// Register core API routes
+// Register static file serving for frontend (BEFORE API/proxy routes)
+try {
+  const { existsSync } = await import('fs');
+  const { join } = await import('path');
+  const { fileURLToPath } = await import('url');
+  const { dirname } = await import('path');
+  
+  // Backend runs from backend/ directory, so frontend is one level up
+  const backendDir = dirname(fileURLToPath(import.meta.url));
+  const repoRoot = join(backendDir, '..');
+  const frontendDist = join(repoRoot, 'frontend', 'dist');
+  
+  console.log('Checking frontend dist at:', frontendDist);
+  
+  if (existsSync(frontendDist)) {
+    try {
+      const staticModule = await import('@fastify/static');
+      const staticPlugin = staticModule.default || staticModule;
+      
+      // Register static files
+      await fastify.register(staticPlugin, {
+        root: frontendDist,
+        prefix: '/',
+        index: ['index.html']
+      });
+      
+      // Explicit routes for dashboard and root to serve index.html
+      fastify.get('/dashboard', async (request, reply) => {
+        return reply.sendFile('index.html', frontendDist);
+      });
+      
+      fastify.get('/', async (request, reply) => {
+        return reply.sendFile('index.html', frontendDist);
+      });
+      
+      // SPA fallback for all non-API routes
+      fastify.setNotFoundHandler(async (request, reply) => {
+        if (request.url.startsWith('/api/')) {
+          return reply.code(404).send({ error: 'Not found' });
+        }
+        // Serve index.html for SPA routes
+        const indexPath = join(frontendDist, 'index.html');
+        if (existsSync(indexPath)) {
+          return reply.sendFile('index.html', frontendDist);
+        }
+        return reply.code(404).send({ error: 'Frontend not built' });
+      });
+      
+      console.log('✓ Frontend static files registered from:', frontendDist);
+    } catch (staticErr) {
+      console.warn('⚠️ @fastify/static registration failed:', staticErr.message);
+      console.warn('   Stack:', staticErr.stack);
+    }
+  } else {
+    console.log('⚠️ Frontend dist not found at:', frontendDist);
+    console.log('   Build frontend with: cd frontend && pnpm build');
+  }
+} catch (err) {
+  console.warn('Failed to register static files:', err.message);
+  console.warn('   Stack:', err.stack);
+}
+
+// Register core API routes (includes proxy routes - must come AFTER static)
 try {
   await registerRoutes(fastify, serviceRegistry, functionRuntime, triggerManager);
   console.log('✓ API routes registered');
