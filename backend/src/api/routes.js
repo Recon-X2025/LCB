@@ -1785,19 +1785,29 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
   
   // List packages
   fastify.get('/api/packages', {
-    preHandler: [authMiddleware, requirePermission('packages', 'get')]
+    preHandler: [optionalAuth]
   }, async (request, reply) => {
     try {
+      if (!packageRegistry) {
+        return reply.code(503).send({
+          packages: [],
+          count: 0,
+          error: 'Package registry not available'
+        });
+      }
       const tenant = request.user?.tenant || 'default';
       const packages = await packageRegistry.list(tenant);
       
       return {
-        packages,
-        count: packages.length
+        packages: packages || [],
+        count: packages ? packages.length : 0
       };
     } catch (err) {
+      console.error('Error listing packages:', err);
       return reply.code(500).send({
-        error: err.message
+        packages: [],
+        count: 0,
+        error: err.message || 'Failed to list packages'
       });
     }
   });
@@ -3821,10 +3831,16 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
       await federationManager.initialize();
 
       const regions = await federationManager.listRegions();
-      return { regions };
+      return { 
+        regions: regions || [],
+        count: regions ? regions.length : 0
+      };
     } catch (err) {
+      console.error('Error fetching federation regions:', err);
       return reply.code(500).send({
-        error: err.message
+        regions: [],
+        count: 0,
+        error: err.message || 'Failed to fetch federation regions'
       });
     }
   });
