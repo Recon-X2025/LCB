@@ -41,12 +41,14 @@ export function registerNotebookRoutes(fastify) {
       
       return {
         success: true,
+        enabled: true,
         ...result
       };
     } catch (err) {
+      console.error('Error enabling notebook:', err);
       return reply.code(400).send({
         success: false,
-        error: err.message
+        error: err.message || 'Failed to enable notebook service'
       });
     }
   });

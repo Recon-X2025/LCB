@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Coverage Report</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .warning { background: #fff3cd; border: 1px solid #ffc107; padding: 15px; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <h1>Coverage Report</h1>
+    <div class="warning">
+        <h2>⚠️ Coverage Not Collected</h2>
+        <p><strong>Reason:</strong> Backend is a Node.js application, not Python.</p>
+        <p><strong>To collect backend coverage:</strong></p>
+        <pre>cd backend && npm run test:coverage</pre>
+        <p><strong>Note:</strong> E2E tests (tests/e2e/test_api.py) make HTTP requests and don't import backend code, so pytest coverage won't work here.</p>
+    </div>
+</body>
+</html>

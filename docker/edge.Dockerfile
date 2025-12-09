@@ -8,14 +8,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
+# Install pnpm
+RUN npm install -g pnpm@10
+
 # Set working directory
 WORKDIR /app
 
 # Copy package files
-COPY backend/package.json backend/package-lock.json* ./
+COPY backend/package.json backend/pnpm-lock.yaml* ./
+COPY pnpm-workspace.yaml* ./
 
 # Install production dependencies only (edge profile)
-RUN npm ci --production --no-optional --ignore-scripts
+RUN pnpm install --frozen-lockfile --prod --no-optional
 
 # Copy application code
 COPY backend/src ./src

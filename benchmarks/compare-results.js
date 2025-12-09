@@ -2,7 +2,7 @@
  * Compare benchmark results with baseline
  */
 
-import { readFile, readdir } from 'fs/promises';
+import { readFile, readdir, writeFile } from 'fs/promises';
 import { join } from 'path';
 import chalk from 'chalk';
 

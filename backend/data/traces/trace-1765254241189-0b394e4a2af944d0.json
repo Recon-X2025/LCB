@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765254241189-0b394e4a2af944d0",
+  "parentTraceId": null,
+  "startTime": 1765254241189,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765254241198,
+      "endTime": 1765254241198,
+      "duration": 0,
+      "metadata": {
+        "method": "GET",
+        "url": "/api/kv-store/perf-test-87",
+        "statusCode": 200
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 200,
+    "responseTime": 8.85700011253357
+  },
+  "endTime": 1765254241198,
+  "duration": 9
+}

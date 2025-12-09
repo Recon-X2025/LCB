@@ -1,0 +1,19 @@
+Step 1: Sanity & Evidence Presence Check
+==========================================
+Timestamp: 2025-12-09T04:10:22Z
+
+PASS: docs/compliance/control-mapping.csv -> docs/compliance/control-mapping.csv
+FAIL: docs/compliance/control-mapping.xlsx -> NOT FOUND
+PASS: tools/security/sbom.json -> tools/security/sbom.json
+PASS: evidence/e2e/e2e-report.xml -> evidence/e2e/e2e-report.xml
+FAIL: evidence/chaos/*/report.json -> NOT FOUND
+FAIL: evidence/failover_drill/*/report.pdf -> NOT FOUND
+FAIL: perf/reports/*.json -> NOT FOUND
+PASS: docs/threat_model.md -> docs/threat_model.md
+PASS: docs/security/pentest_scope.md -> docs/security/pentest_scope.md
+PASS: docs/runbooks/incident_response.md -> docs/runbooks/incident_response.md
+PASS: docs/runbooks/failover.md -> docs/runbooks/failover.md
+PASS: docs/runbooks/backup_restore.md -> docs/runbooks/backup_restore.md
+PASS: sales/onboarding_checklist.md -> sales/onboarding_checklist.md
+PASS: legal/third_party_licenses.csv -> legal/third_party_licenses.csv
+PASS: cursor_run_summary.md -> cursor_run_summary.md

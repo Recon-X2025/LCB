@@ -56,14 +56,8 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
     }
   });
   
-  // Health check endpoint (public)
-  fastify.get('/health', async (request, reply) => {
-    return {
-      status: 'ok',
-      timestamp: new Date().toISOString(),
-      uptime: process.uptime()
-    };
-  });
+  // Health check endpoint is registered early in index.js for fast startup detection
+  // Skip registering it here to avoid duplicate route error
 
   // IMPORTANT: Register Docker app proxy routes BEFORE API routes to avoid conflicts
   // Proxy routes for public Docker apps
@@ -98,8 +92,12 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
       const appPath = app.url || `/${app.name}`;
       const containerName = `lcb-${app.name}`;
       
-      // Register catch-all route for this app (must be before exact path)
+      // Register catch-all route for this app (must be before exact path, but skip dashboard)
       fastify.all(`${appPath}/*`, async (request, reply) => {
+        // Skip if this is the root dashboard route
+        if (request.url === '/' || request.url === '/dashboard' || request.url.startsWith('/dashboard')) {
+          return; // Let static file handler deal with it
+        }
         // Get container port dynamically
         const hostPort = await getContainerPort(containerName);
         if (!hostPort) {
@@ -1787,19 +1785,29 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
   
   // List packages
   fastify.get('/api/packages', {
-    preHandler: [authMiddleware, requirePermission('packages', 'get')]
+    preHandler: [optionalAuth]
   }, async (request, reply) => {
     try {
+      if (!packageRegistry) {
+        return reply.code(503).send({
+          packages: [],
+          count: 0,
+          error: 'Package registry not available'
+        });
+      }
       const tenant = request.user?.tenant || 'default';
       const packages = await packageRegistry.list(tenant);
       
       return {
-        packages,
-        count: packages.length
+        packages: packages || [],
+        count: packages ? packages.length : 0
       };
     } catch (err) {
+      console.error('Error listing packages:', err);
       return reply.code(500).send({
-        error: err.message
+        packages: [],
+        count: 0,
+        error: err.message || 'Failed to list packages'
       });
     }
   });
@@ -1862,6 +1870,11 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
     preHandler: [authMiddleware, requirePermission('packages', 'remove')]
   }, async (request, reply) => {
     try {
+      if (!packageRegistry) {
+        return reply.code(503).send({
+          error: 'Package registry not available'
+        });
+      }
       const { name } = request.body;
       const tenant = request.user?.tenant || 'default';
       
@@ -1895,6 +1908,11 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
     preHandler: [authMiddleware, requirePermission('packages', 'update')]
   }, async (request, reply) => {
     try {
+      if (!packageRegistry) {
+        return reply.code(503).send({
+          error: 'Package registry not available'
+        });
+      }
       const { name } = request.params;
       const tenant = request.user?.tenant || 'default';
       
@@ -1921,6 +1939,11 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
     preHandler: [authMiddleware, requirePermission('packages', 'update')]
   }, async (request, reply) => {
     try {
+      if (!packageRegistry) {
+        return reply.code(503).send({
+          error: 'Package registry not available'
+        });
+      }
       const { name } = request.params;
       const tenant = request.user?.tenant || 'default';
       
@@ -3800,7 +3823,7 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
 
   // List federated regions
   fastify.get('/api/federation/regions', {
-    preHandler: [authMiddleware, requirePermission('federation', 'get')]
+    preHandler: [optionalAuth]
   }, async (request, reply) => {
     try {
       const { getFederationManager } = await import('../federation/FederationManager.js');
@@ -3808,10 +3831,16 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
       await federationManager.initialize();
 
       const regions = await federationManager.listRegions();
-      return { regions };
+      return { 
+        regions: regions || [],
+        count: regions ? regions.length : 0
+      };
     } catch (err) {
+      console.error('Error fetching federation regions:', err);
       return reply.code(500).send({
-        error: err.message
+        regions: [],
+        count: 0,
+        error: err.message || 'Failed to fetch federation regions'
       });
     }
   });
@@ -3895,7 +3924,7 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
 
   // Search resources
   fastify.get('/api/federation/catalog/search', {
-    preHandler: [authMiddleware, requirePermission('federation', 'get')]
+    preHandler: [optionalAuth]
   }, async (request, reply) => {
     try {
       const { q, type } = request.query;
@@ -4028,7 +4057,7 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
 
   // Get relay statistics
   fastify.get('/api/federation/relay/stats', {
-    preHandler: [authMiddleware, requirePermission('federation', 'get')]
+    preHandler: [optionalAuth]
   }, async (request, reply) => {
     try {
       const { getMessageRelay } = await import('../federation/MessageRelay.js');

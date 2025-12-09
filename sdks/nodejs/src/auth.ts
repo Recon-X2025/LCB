@@ -34,11 +34,11 @@ export class AuthClient {
     });
     
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ error: response.statusText }));
+      const error = await response.json().catch(() => ({ error: response.statusText })) as { error?: string };
       throw new Error(`Login failed: ${error.error || response.statusText}`);
     }
     
-    const data = await response.json();
+    const data = await response.json() as { token: string; expiresAt?: string };
     this.token = data.token;
     return { token: data.token, expiresAt: data.expiresAt };
   }

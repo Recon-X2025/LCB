@@ -1,53 +1,34 @@
-#!/bin/bash
-# Run E2E Tests and Generate Report
+#!/usr/bin/env bash
 
-set -e
+
+
+set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-EVIDENCE_DIR="$REPO_ROOT/evidence/e2e"
-TESTS_DIR="$REPO_ROOT/tests/e2e"
 
-mkdir -p "$EVIDENCE_DIR"
+cd "$REPO_ROOT"
 
-echo "🧪 Running E2E Tests..."
+mkdir -p artifacts/junit artifacts/coverage evidence/e2e evidence/logs
 
-# Check if pytest is installed
-if ! command -v pytest &> /dev/null; then
-    echo "⚠️  pytest not found. Installing..."
-    pip install pytest pytest-xdist requests pytest-html pytest-json-report
-fi
+# Base URL must be configured. Default to localhost
 
-# Set default API URL if not set
-export CIB_API_URL="${CIB_API_URL:-http://localhost:3001/api}"
-export KIND_CLUSTER_NAME="${KIND_CLUSTER_NAME:-localcloud-staging}"
+BASE_URL="${BASE_URL:-http://localhost:8080}"
 
-echo "📡 API URL: $CIB_API_URL"
-echo "🏗️  KIND Cluster: $KIND_CLUSTER_NAME"
+export BASE_URL
 
-# Run tests with JUnit XML output
-pytest "$TESTS_DIR" \
-    -v \
-    --junitxml="$EVIDENCE_DIR/e2e-report.xml" \
-    --json-report \
-    --json-report-file="$EVIDENCE_DIR/e2e-report.json" \
-    --html="$EVIDENCE_DIR/e2e-report.html" \
-    --self-contained-html \
-    -m "not slow" || EXIT_CODE=$?
+export EVIDENCE_DIR="${EVIDENCE_DIR:-evidence/e2e}"
 
-# Set exit code if tests failed
-if [ -z "${EXIT_CODE:-}" ]; then
-    EXIT_CODE=0
-fi
+echo "Running API + UI E2E tests against $BASE_URL" | tee evidence/logs/step_e2e_run.log
 
-echo "📊 Test Report: $EVIDENCE_DIR/e2e-report.xml"
-echo "📄 HTML Report: $EVIDENCE_DIR/e2e-report.html"
+# 1) Run API tests
 
-if [ $EXIT_CODE -eq 0 ]; then
-    echo "✅ All E2E tests passed"
-else
-    echo "❌ Some E2E tests failed"
-fi
+python3 -m pytest tests/e2e/test_api.py -q --maxfail=1 --junitxml=artifacts/junit/e2e-api.xml 2>&1 | tee -a evidence/logs/step_e2e_run.log
 
-exit $EXIT_CODE
+# 2) Run UI tests via Playwright (ensure playwright installed and browser downloaded)
 
+# install playwright once: python -m pip install playwright pytest-playwright && playwright install
+
+python3 -m pytest tests/e2e/test_ui.py -q --maxfail=1 --junitxml=artifacts/junit/e2e-ui.xml 2>&1 | tee -a evidence/logs/step_e2e_run.log
+
+echo "E2E tests completed" | tee -a evidence/logs/step_e2e_run.log

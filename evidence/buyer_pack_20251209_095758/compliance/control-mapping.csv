@@ -1,0 +1,16 @@
+control_id,framework,control_desc,owner,evidence_path,last_tested,status
+CC1.1,SOC2,Control Environment - Governance structure,security,docs/ENTERPRISE_RUNBOOK.md,2024-12-09,Implemented
+CC2.1,SOC2,Communication of Objectives,operations,docs/API_COMPLETE.md,2024-12-09,Implemented
+CC3.1,SOC2,Risk Assessment Process,security,docs/threat_model.md,2024-12-09,Implemented
+CC4.1,SOC2,Policies and Procedures,security,docs/security/,2024-12-09,Implemented
+CC5.1,SOC2,Logical Access Controls,auth,backend/src/auth/,2024-12-09,Implemented
+CC6.1,SOC2,System Operations,operations,backend/src/monitoring/,2024-12-09,Implemented
+CC7.1,SOC2,System Availability,operations,backend/src/ha/,2024-12-09,Implemented
+CC7.2,SOC2,System Monitoring,observability,observability/,2024-12-09,Implemented
+CC8.1,SOC2,Data Processing Integrity,core,backend/src/core/,2024-12-09,Implemented
+CC9.1,SOC2,Confidentiality Controls,security,backend/src/crypto/,2024-12-09,Implemented
+CC10.1,SOC2,Encryption at Rest,security,backend/src/secrets/,2024-12-09,Implemented
+CC11.1,SOC2,Encryption in Transit,security,backend/src/crypto/,2024-12-09,Implemented
+CC12.1,SOC2,Key Management,security,backend/src/secrets/,2024-12-09,Implemented
+CC13.1,SOC2,Backup and Recovery,operations,scripts/backup_restore_test.sh,2024-12-09,Implemented
+CC14.1,SOC2,Incident Response,security,docs/runbooks/incident_response.md,2024-12-09,Implemented

@@ -6,6 +6,7 @@ import os from 'os';
 import { getStorageManager } from '../core/storage/StorageManager.js';
 import { getOfflineTelemetryCollector } from '../telemetry/offlineCollector.js';
 import { getEdgeMesh } from '../cluster/mesh.js';
+import { getSystemMetrics } from '../monitoring/systemMetrics.js';
 
 /**
  * Register edge routes

@@ -24,7 +24,7 @@ export class QueueClient {
       throw new Error(`Failed to enqueue message: ${response.statusText}`);
     }
     
-    return await response.json();
+    return await response.json() as any;
   }
 
   /**
@@ -41,7 +41,7 @@ export class QueueClient {
       throw new Error(`Failed to dequeue message: ${response.statusText}`);
     }
     
-    const data = await response.json();
+    const data = await response.json() as { message?: any };
     return data.message || null;
   }
 
@@ -58,7 +58,7 @@ export class QueueClient {
       throw new Error(`Failed to peek queue: ${response.statusText}`);
     }
     
-    const data = await response.json();
+    const data = await response.json() as { message?: any };
     return data.message || null;
   }
 
@@ -75,7 +75,7 @@ export class QueueClient {
       throw new Error(`Failed to get queue size: ${response.statusText}`);
     }
     
-    const data = await response.json();
+    const data = await response.json() as { size?: number };
     return data.size || 0;
   }
 }

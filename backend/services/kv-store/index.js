@@ -1,4 +1,4 @@
-import { createStorage } from '../../src/core/storage.js';
+import { getStorageManager } from '../../src/core/storage/StorageManager.js';
 
 let storage = null;
 let fastifyInstance = null;
@@ -14,6 +14,12 @@ export function registerRoutes(fastify) {
     const { key } = request.params;
     
     try {
+      if (!storage) {
+        // Initialize storage if not already done
+        const storageManager = getStorageManager();
+        await storageManager.initialize();
+        storage = storageManager;
+      }
       const value = await storage.get(`kv:${key}`);
       
       if (value === null) {
@@ -42,7 +48,12 @@ export function registerRoutes(fastify) {
     }
     
     try {
-      await storage.set(`kv:${key}`, value);
+      if (!storage) {
+        const storageManager = getStorageManager();
+        await storageManager.initialize();
+        storage = storageManager;
+      }
+      await storage.put(`kv:${key}`, value);
       return { key, value, message: 'Key-value pair stored successfully' };
     } catch (err) {
       return reply.code(500).send({
@@ -56,6 +67,11 @@ export function registerRoutes(fastify) {
     const { key } = request.params;
     
     try {
+      if (!storage) {
+        const storageManager = getStorageManager();
+        await storageManager.initialize();
+        storage = storageManager;
+      }
       const deleted = await storage.delete(`kv:${key}`);
       
       if (!deleted) {
@@ -107,15 +123,15 @@ async function listKeys(prefix = '') {
 export async function start() {
   console.log('🚀 Starting KV Store service...');
   
-  // Initialize storage with sqlite adapter for better performance
-  storage = createStorage('sqlite', {
-    dbPath: './data/kv-store.db'
-  });
+  // Use the global storage manager
+  const storageManager = getStorageManager();
+  await storageManager.initialize();
+  storage = storageManager;
   
   return {
     startedAt: new Date().toISOString(),
     status: 'running',
-    storage: 'sqlite'
+    storage: 'StorageManager'
   };
 }
 

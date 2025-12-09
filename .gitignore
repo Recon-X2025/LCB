@@ -9,3 +9,8 @@ build
 *.sqlite3
 *.db
 
+
+# Large performance report files
+evidence/**/perf/reports/*.json
+**/*perf/reports/*.json
+perf/reports/*.json

@@ -29,6 +29,12 @@ await fastify.register(cookie, {
   secret: 'local-cloud-secret-key-change-in-production'
 });
 
+// Register health endpoint FIRST for immediate availability
+fastify.get('/health', async (request, reply) => {
+  return { status: 'ok', timestamp: new Date().toISOString() };
+});
+console.log('✓ Health endpoint registered (early)');
+
 // Register session support (disabled - using IdentityStore for session management)
 // await fastify.register(session, {
 //   cookieName: 'sessionId',
@@ -64,13 +70,24 @@ if (config.cluster?.enabled) {
 }
 
 // Initialize storage manager
-const storageManager = getStorageManager();
-await storageManager.initialize();
-console.log('✓ Storage manager initialized');
+let storageManager;
+try {
+  storageManager = getStorageManager();
+  await storageManager.initialize();
+  console.log('✓ Storage manager initialized');
+} catch (err) {
+  console.error('❌ Failed to initialize storage manager:', err.message);
+  process.exit(1);
+}
 
 // Initialize identity store
-await initializeIdentityStore(storageManager);
-console.log('✓ Identity store initialized');
+try {
+  await initializeIdentityStore(storageManager);
+  console.log('✓ Identity store initialized');
+} catch (err) {
+  console.error('❌ Failed to initialize identity store:', err.message);
+  process.exit(1);
+}
 
 // Load services
 const serviceRegistry = await loadServices();
@@ -81,9 +98,16 @@ setServiceRegistry(serviceRegistry);
 // Load functions
 await loadFunctions();
 
-// Initialize plugin registry
-const pluginRegistry = await initializePluginRegistry();
-console.log('✓ Plugin registry initialized');
+// Initialize plugin registry (non-fatal in test/CI environments)
+let pluginRegistry = null;
+try {
+  pluginRegistry = await initializePluginRegistry();
+  console.log('✓ Plugin registry initialized');
+} catch (err) {
+  console.warn('⚠️ Plugin registry initialization failed (non-fatal):', err.message);
+  // Create empty registry for graceful degradation
+  pluginRegistry = { plugins: new Map(), getContainers: () => [] };
+}
 
 // Initialize compute runtime
 const { FunctionRuntime } = await import('./compute/FunctionRuntime.js');
@@ -97,7 +121,70 @@ await functionRuntime.initialize();
 const triggerManager = new TriggerManager(functionRuntime);
 console.log('✓ Compute runtime initialized');
 
-// Register core API routes
+// Register static file serving for frontend (BEFORE API/proxy routes)
+try {
+  const { existsSync } = await import('fs');
+  const { join } = await import('path');
+  const { fileURLToPath } = await import('url');
+  const { dirname } = await import('path');
+  
+  // Backend runs from backend/src/ directory, so repo root is two levels up
+  const backendSrcDir = dirname(fileURLToPath(import.meta.url));
+  const backendDir = dirname(backendSrcDir); // backend/
+  const repoRoot = dirname(backendDir); // repo root
+  const frontendDist = join(repoRoot, 'frontend', 'dist');
+  
+  console.log('Checking frontend dist at:', frontendDist);
+  
+  if (existsSync(frontendDist)) {
+    try {
+      const staticModule = await import('@fastify/static');
+      const staticPlugin = staticModule.default || staticModule;
+      
+      // Register static files
+      await fastify.register(staticPlugin, {
+        root: frontendDist,
+        prefix: '/',
+        index: ['index.html']
+      });
+      
+      // Explicit routes for dashboard and root to serve index.html
+      fastify.get('/dashboard', async (request, reply) => {
+        return reply.sendFile('index.html', frontendDist);
+      });
+      
+      fastify.get('/', async (request, reply) => {
+        return reply.sendFile('index.html', frontendDist);
+      });
+      
+      // SPA fallback for all non-API routes
+      fastify.setNotFoundHandler(async (request, reply) => {
+        if (request.url.startsWith('/api/')) {
+          return reply.code(404).send({ error: 'Not found' });
+        }
+        // Serve index.html for SPA routes
+        const indexPath = join(frontendDist, 'index.html');
+        if (existsSync(indexPath)) {
+          return reply.sendFile('index.html', frontendDist);
+        }
+        return reply.code(404).send({ error: 'Frontend not built' });
+      });
+      
+      console.log('✓ Frontend static files registered from:', frontendDist);
+    } catch (staticErr) {
+      console.warn('⚠️ @fastify/static registration failed:', staticErr.message);
+      console.warn('   Stack:', staticErr.stack);
+    }
+  } else {
+    console.log('⚠️ Frontend dist not found at:', frontendDist);
+    console.log('   Build frontend with: cd frontend && pnpm build');
+  }
+} catch (err) {
+  console.warn('Failed to register static files:', err.message);
+  console.warn('   Stack:', err.stack);
+}
+
+// Register core API routes (includes proxy routes - must come AFTER static)
 try {
   await registerRoutes(fastify, serviceRegistry, functionRuntime, triggerManager);
   console.log('✓ API routes registered');
@@ -684,13 +771,34 @@ fastify.post('/api/shutdown', async (request, reply) => {
 // Start server
 const start = async () => {
   try {
-    await fastify.listen({ port: 3001, host: '0.0.0.0' });
-    console.log('🚀 Backend server running on http://localhost:3001');
+    const port = process.env.PORT || 3001;
+    const host = process.env.HOST || '0.0.0.0';
+    
+    await fastify.listen({ port, host });
+    console.log(`🚀 Backend server running on http://${host === '0.0.0.0' ? 'localhost' : host}:${port}`);
+    console.log(`✓ Health check available at http://localhost:${port}/health`);
+    
+    // Signal readiness for process managers
+    if (process.send) {
+      process.send('ready');
+    }
   } catch (err) {
+    console.error('❌ Failed to start server:', err.message);
+    console.error(err.stack);
     fastify.log.error(err);
     process.exit(1);
   }
 };
+
+// Handle unhandled errors gracefully
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('Unhandled Rejection at:', promise, 'reason:', reason);
+});
+
+process.on('uncaughtException', (error) => {
+  console.error('Uncaught Exception:', error);
+  process.exit(1);
+});
 
 start();
 

@@ -498,7 +498,8 @@ func main() {
 ${userCode}
 `;
       
-      writeFile(functionFile, wrapperCode, 'utf-8').then(() => {
+        return writeFile(functionFile, wrapperCode, 'utf-8');
+      }).then(() => {
         // Compile Go code
         const compileProcess = spawn('go', ['build', '-o', executableFile, functionFile], {
           cwd: sandboxDir,
@@ -581,9 +582,9 @@ ${userCode}
         compileProcess.on('error', (err) => {
           reject(new Error(`Go compiler not found: ${err.message}`));
         });
-      } catch (err) {
+      }).catch((err) => {
         reject(err);
-      }
+      });
     });
   }
 
@@ -591,13 +592,12 @@ ${userCode}
    * Execute Rust function
    */
   async executeRust(sandboxDir, config, params, context, timeout = 30000) {
-    return new Promise(async (resolve, reject) => {
+    return new Promise((resolve, reject) => {
       const functionFile = join(sandboxDir, 'function.rs');
       const executableFile = join(sandboxDir, 'function');
       
       // Read user code first
-      try {
-        const userCode = await readFile(functionFile, 'utf-8');
+      readFile(functionFile, 'utf-8').then((userCode) => {
         // Rust wrapper code - user code should define handler function
         const wrapperCode = `use serde_json::{json, Value};
 
@@ -622,7 +622,8 @@ fn main() {
 ${userCode}
 `;
       
-      writeFile(functionFile, wrapperCode, 'utf-8').then(() => {
+        return writeFile(functionFile, wrapperCode, 'utf-8');
+      }).then(() => {
         // Compile Rust code (simplified - in production would use Cargo)
         const compileProcess = spawn('rustc', ['--edition', '2021', '-o', executableFile, functionFile], {
           cwd: sandboxDir,
@@ -704,9 +705,9 @@ ${userCode}
         compileProcess.on('error', (err) => {
           reject(new Error(`Rust compiler not found: ${err.message}`));
         });
-      } catch (err) {
+      }).catch((err) => {
         reject(err);
-      }
+      });
     });
   }
 
@@ -1019,6 +1020,19 @@ print(output)
     // Cold start
     return await this.coldStartManager.startFunction(functionId);
   }
+}
+
+// Singleton instance
+let functionRuntimeInstance = null;
+
+/**
+ * Get or create FunctionRuntime instance
+ */
+export function getFunctionRuntime(config) {
+  if (!functionRuntimeInstance) {
+    functionRuntimeInstance = new FunctionRuntime(config);
+  }
+  return functionRuntimeInstance;
 }
 
 /**

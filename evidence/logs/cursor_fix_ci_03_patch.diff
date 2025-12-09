@@ -1,0 +1,123 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 38b763e..ebbc853 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -274,12 +274,24 @@ jobs:
+       - name: Run integration tests
+         run: |
+           # Wait for service to be ready
+-          kubectl wait --for=condition=ready pod -l app=cloud-in-a-box --timeout=300s || true
++          if ! kubectl wait --for=condition=ready pod -l app=cloud-in-a-box --timeout=300s; then
++            echo "❌ Pods not ready after timeout"
++            exit 1
++          fi
+           sleep 30
+           
+-          # Run integration tests (adjust based on actual test location)
+-          pnpm --filter backend test -- --grep "integration" || \
+-          echo "Integration tests not found, skipping..." || true
++          # Check if integration tests exist before running
++          if find tests -type f -name "*integration*" 2>/dev/null | grep -q . || \
++             find backend/tests -type f -name "*integration*" 2>/dev/null | grep -q .; then
++            echo "✅ Integration test files found, running tests..."
++            pnpm --filter backend test -- --grep "integration"
++          elif pnpm --filter backend test -- --list 2>/dev/null | grep -qi integration; then
++            echo "✅ Integration tests detected in test suite, running..."
++            pnpm --filter backend test -- --grep "integration"
++          else
++            echo "⚠️ No integration tests found, skipping..."
++            exit 0
++          fi
+ 
+       - name: Export cluster logs
+         if: always()
+@@ -388,12 +400,28 @@ jobs:
+         run: pnpm install --frozen-lockfile
+ 
+       - name: Run Snyk to test for vulnerabilities
+-        uses: snyk/actions/node@master
+-        continue-on-error: true
+         env:
+           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+-        with:
+-          args: --severity-threshold=high --fail-on=critical
++        run: |
++          npm install -g snyk || true
++          if [ -z "$SNYK_TOKEN" ]; then
++            echo "⚠️ SNYK_TOKEN not set, skipping Snyk scan"
++            touch snyk-results.json
++            echo '{"vulnerabilities":[],"ok":true,"summary":"Skipped - no token"}' > snyk-results.json
++            exit 0
++          fi
++          snyk test --severity-threshold=high --json > snyk-results.json || {
++            EXIT_CODE=$?
++            if [ ! -f snyk-results.json ]; then
++              echo '{"vulnerabilities":[],"ok":false,"error":"Snyk scan failed"}' > snyk-results.json
++            fi
++            # Check if there are high/critical vulnerabilities
++            if grep -q '"severity":"high"\|"severity":"critical"' snyk-results.json 2>/dev/null; then
++              echo "❌ High or critical vulnerabilities found"
++              exit 1
++            fi
++            exit $EXIT_CODE
++          }
+ 
+       - name: Upload Snyk results
+         if: always()
+@@ -427,6 +455,16 @@ jobs:
+             p/python
+         continue-on-error: true
+ 
++      - name: Normalize Semgrep SARIF output
++        if: always()
++        run: |
++          # Ensure semgrep.sarif exists before upload
++          if [ ! -f semgrep.sarif ]; then
++            echo "⚠️ semgrep.sarif not found, creating empty SARIF"
++            mkdir -p $(dirname semgrep.sarif 2>/dev/null || echo .)
++            echo '{"version":"2.1.0","$schema":"https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json","runs":[{"tool":{"driver":{"name":"semgrep","version":"0.0.0"}},"results":[]}]}' > semgrep.sarif
++          fi
++
+       - name: Upload SARIF to GitHub Code Scanning
+         uses: github/codeql-action/upload-sarif@v3
+         if: always()
+@@ -484,19 +522,21 @@ jobs:
+         run: |
+           cyclonedx-py -o ../sbom-python.json || echo "Python SBOM generation skipped"
+ 
+-      - name: Merge SBOMs
+-        run: |
+-          # Combine SBOMs (simplified - use proper tooling in production)
+-          cat sbom-nodejs.json > sbom-merged.json || echo "SBOM merge skipped"
++      - name: Upload Node.js SBOM
++        uses: actions/upload-artifact@v4
++        with:
++          name: sbom-nodejs-cyclonedx
++          path: sbom-nodejs.json
++          retention-days: 365
++          if-no-files-found: ignore
+ 
+-      - name: Upload SBOM
++      - name: Upload Python SBOM
+         uses: actions/upload-artifact@v4
+         with:
+-          name: sbom-cyclonedx
+-          path: |
+-            sbom-*.json
++          name: sbom-python-cyclonedx
++          path: sbom-python.json
+           retention-days: 365
+-          if-no-files-found: warn
++          if-no-files-found: ignore
+ 
+   build-image:
+     name: Build Container Image
+@@ -589,7 +629,7 @@ jobs:
+           format: 'sarif'
+           output: 'trivy-results.sarif'
+           severity: 'CRITICAL,HIGH'
+-          exit-code: '0'
++          exit-code: '1'
+ 
+       - name: Upload Trivy results to GitHub Security
+         uses: github/codeql-action/upload-sarif@v3
