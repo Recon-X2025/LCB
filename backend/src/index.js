@@ -35,6 +35,58 @@ fastify.get('/health', async (request, reply) => {
 });
 console.log('✓ Health endpoint registered (early)');
 
+// Register static file serving for frontend (BEFORE proxy routes)
+try {
+  const { existsSync } = await import('fs');
+  const { join } = await import('path');
+  const frontendDist = join(process.cwd(), 'frontend', 'dist');
+  
+  if (existsSync(frontendDist)) {
+    try {
+      const staticModule = await import('@fastify/static');
+      const staticPlugin = staticModule.default || staticModule;
+      
+      // Register static files
+      await fastify.register(staticPlugin, {
+        root: frontendDist,
+        prefix: '/',
+        index: ['index.html']
+      });
+      
+      // Explicit routes for dashboard and root to serve index.html
+      fastify.get('/dashboard', async (request, reply) => {
+        return reply.sendFile('index.html', frontendDist);
+      });
+      
+      fastify.get('/', async (request, reply) => {
+        return reply.sendFile('index.html', frontendDist);
+      });
+      
+      // SPA fallback for all non-API routes
+      fastify.setNotFoundHandler(async (request, reply) => {
+        if (request.url.startsWith('/api/')) {
+          return reply.code(404).send({ error: 'Not found' });
+        }
+        // Serve index.html for SPA routes
+        const indexPath = join(frontendDist, 'index.html');
+        if (existsSync(indexPath)) {
+          return reply.sendFile('index.html', frontendDist);
+        }
+        return reply.code(404).send({ error: 'Frontend not built' });
+      });
+      
+      console.log('✓ Frontend static files registered from:', frontendDist);
+    } catch (staticErr) {
+      console.warn('⚠️ @fastify/static registration failed:', staticErr.message);
+    }
+  } else {
+    console.log('⚠️ Frontend dist not found at:', frontendDist);
+    console.log('   Build frontend with: cd frontend && pnpm build');
+  }
+} catch (err) {
+  console.warn('Failed to register static files:', err.message);
+}
+
 // Register session support (disabled - using IdentityStore for session management)
 // await fastify.register(session, {
 //   cookieName: 'sessionId',
