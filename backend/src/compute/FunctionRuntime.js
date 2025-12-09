@@ -1022,6 +1022,19 @@ print(output)
   }
 }
 
+// Singleton instance
+let functionRuntimeInstance = null;
+
+/**
+ * Get or create FunctionRuntime instance
+ */
+export function getFunctionRuntime(config) {
+  if (!functionRuntimeInstance) {
+    functionRuntimeInstance = new FunctionRuntime(config);
+  }
+  return functionRuntimeInstance;
+}
+
 /**
  * Cold Start Manager
  */
