@@ -1,0 +1,24 @@
+{
+  "traceId": "trace-1765254449897-750fa3d323d1d18b",
+  "parentTraceId": null,
+  "startTime": 1765254449897,
+  "spans": [
+    {
+      "name": "http.request",
+      "startTime": 1765254449898,
+      "endTime": 1765254449898,
+      "duration": 0,
+      "metadata": {
+        "method": "POST",
+        "url": "/api/files/upload",
+        "statusCode": 415
+      }
+    }
+  ],
+  "metadata": {
+    "statusCode": 415,
+    "responseTime": 0.39225006103515625
+  },
+  "endTime": 1765254449898,
+  "duration": 1
+}

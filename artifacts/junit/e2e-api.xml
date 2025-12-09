@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="0.144" timestamp="2025-12-09T13:05:31.405912+05:30" hostname="Kathiks-MacBook-Pro.local"><testcase classname="tests.e2e.test_api" name="test_health" time="0.021"><failure message="requests.exceptions.ContentDecodingError: ('Received response with content-encoding: gzip, but failed to decode it.', error('Error -3 while decompressing data: incorrect header check'))">self = &lt;urllib3.response.HTTPResponse object at 0x1066880a0&gt;
+data = b'\x1f\xef\xbf\xbd\x08\x00\x00\x00\x00\x00\x00\x03\xef\xbf\xbd\\\xef\xbf\xbdo\x1bG\xef\xbf\xbd\xef\xbf\xbdWj9\x188\xce...14\x1c\xef\xbf\xbd\xef\xbf\xbd\x1c\xef\xbf\xbd\xef\xbf\xbd\x0e\xef\xbf\xbd\x1fB\xef\xbf\xbd/}\n\xef\xbf\xbdu B\x00\x00'
+decode_content = True, flush_decoder = False
+
+    def _decode(
+        self, data: bytes, decode_content: bool | None, flush_decoder: bool
+    ) -&gt; bytes:
+        """
+        Decode the data passed in and potentially flush the decoder.
+        """
+        if not decode_content:
+            if self._has_decoded_content:
+                raise RuntimeError(
+                    "Calling read(decode_content=False) is not supported after "
+                    "read(decode_content=True) was called."
+                )
+            return data
+    
+        try:
+            if self._decoder:
+&gt;               data = self._decoder.decompress(data)
+
+../../Library/Python/3.9/lib/python/site-packages/urllib3/response.py:510: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;urllib3.response.GzipDecoder object at 0x106688130&gt;
+data = b'\x1f\xef\xbf\xbd\x08\x00\x00\x00\x00\x00\x00\x03\xef\xbf\xbd\\\xef\xbf\xbdo\x1bG\xef\xbf\xbd\xef\xbf\xbdWj9\x188\xce...14\x1c\xef\xbf\xbd\xef\xbf\xbd\x1c\xef\xbf\xbd\xef\xbf\xbd\x0e\xef\xbf\xbd\x1fB\xef\xbf\xbd/}\n\xef\xbf\xbdu B\x00\x00'
+
+    def decompress(self, data: bytes) -&gt; bytes:
+        ret = bytearray()
+        if self._state == GzipDecoderState.SWALLOW_DATA or not data:
+            return bytes(ret)
+        while True:
+            try:
+&gt;               ret += self._obj.decompress(data)
+E               zlib.error: Error -3 while decompressing data: incorrect header check
+
+../../Library/Python/3.9/lib/python/site-packages/urllib3/response.py:111: error
+
+The above exception was the direct cause of the following exception:
+
+    def generate():
+        # Special case for urllib3.
+        if hasattr(self.raw, "stream"):
+            try:
+&gt;               yield from self.raw.stream(chunk_size, decode_content=True)
+
+../../Library/Python/3.9/lib/python/site-packages/requests/models.py:820: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../Library/Python/3.9/lib/python/site-packages/urllib3/response.py:1091: in stream
+    data = self.read(amt=amt, decode_content=decode_content)
+../../Library/Python/3.9/lib/python/site-packages/urllib3/response.py:1001: in read
+    decoded_data = self._decode(data, decode_content, flush_decoder)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;urllib3.response.HTTPResponse object at 0x1066880a0&gt;
+data = b'\x1f\xef\xbf\xbd\x08\x00\x00\x00\x00\x00\x00\x03\xef\xbf\xbd\\\xef\xbf\xbdo\x1bG\xef\xbf\xbd\xef\xbf\xbdWj9\x188\xce...14\x1c\xef\xbf\xbd\xef\xbf\xbd\x1c\xef\xbf\xbd\xef\xbf\xbd\x0e\xef\xbf\xbd\x1fB\xef\xbf\xbd/}\n\xef\xbf\xbdu B\x00\x00'
+decode_content = True, flush_decoder = False
+
+    def _decode(
+        self, data: bytes, decode_content: bool | None, flush_decoder: bool
+    ) -&gt; bytes:
+        """
+        Decode the data passed in and potentially flush the decoder.
+        """
+        if not decode_content:
+            if self._has_decoded_content:
+                raise RuntimeError(
+                    "Calling read(decode_content=False) is not supported after "
+                    "read(decode_content=True) was called."
+                )
+            return data
+    
+        try:
+            if self._decoder:
+                data = self._decoder.decompress(data)
+                self._has_decoded_content = True
+        except self.DECODER_ERROR_CLASSES as e:
+            content_encoding = self.headers.get("content-encoding", "").lower()
+&gt;           raise DecodeError(
+                "Received response with content-encoding: %s, but "
+                "failed to decode it." % content_encoding,
+                e,
+            ) from e
+E           urllib3.exceptions.DecodeError: ('Received response with content-encoding: gzip, but failed to decode it.', error('Error -3 while decompressing data: incorrect header check'))
+
+../../Library/Python/3.9/lib/python/site-packages/urllib3/response.py:514: DecodeError
+
+During handling of the above exception, another exception occurred:
+
+    def test_health():
+    
+&gt;       r = requests.get(f"{BASE}/health")
+
+tests/e2e/test_api.py:47: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../Library/Python/3.9/lib/python/site-packages/requests/api.py:73: in get
+    return request("get", url, params=params, **kwargs)
+../../Library/Python/3.9/lib/python/site-packages/requests/api.py:59: in request
+    return session.request(method=method, url=url, **kwargs)
+../../Library/Python/3.9/lib/python/site-packages/requests/sessions.py:589: in request
+    resp = self.send(prep, **send_kwargs)
+../../Library/Python/3.9/lib/python/site-packages/requests/sessions.py:746: in send
+    r.content
+../../Library/Python/3.9/lib/python/site-packages/requests/models.py:902: in content
+    self._content = b"".join(self.iter_content(CONTENT_CHUNK_SIZE)) or b""
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def generate():
+        # Special case for urllib3.
+        if hasattr(self.raw, "stream"):
+            try:
+                yield from self.raw.stream(chunk_size, decode_content=True)
+            except ProtocolError as e:
+                raise ChunkedEncodingError(e)
+            except DecodeError as e:
+&gt;               raise ContentDecodingError(e)
+E               requests.exceptions.ContentDecodingError: ('Received response with content-encoding: gzip, but failed to decode it.', error('Error -3 while decompressing data: incorrect header check'))
+
+../../Library/Python/3.9/lib/python/site-packages/requests/models.py:824: ContentDecodingError</failure></testcase></testsuite></testsuites>
