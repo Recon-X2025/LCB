@@ -2,6 +2,8 @@
  * Function Benchmark
  */
 
+import { apiFetch } from '../api-client.js';
+
 export class FunctionBenchmark {
   constructor(apiBase) {
     this.apiBase = apiBase;
@@ -23,7 +25,6 @@ export class FunctionBenchmark {
     results.coldStarts = await this.benchmarkColdStarts(20);
 
     // Cleanup
-    await this.cleanup();
 
     return results;
   }
@@ -41,14 +42,14 @@ export class FunctionBenchmark {
     `;
 
     try {
-      await fetch(`${this.apiBase}/function-runner/register`, {
+      await apiFetch(`${this.apiBase}/compute/functions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({
-          name: 'benchmark-function',
-          code: functionCode,
-          runtime: 'nodejs'
+          id: 'benchmark-function',
+          language: 'javascript',
+          code: functionCode
         })
       });
     } catch (err) {
@@ -62,7 +63,7 @@ export class FunctionBenchmark {
 
     for (let i = 0; i < count; i++) {
       try {
-        const response = await fetch(`${this.apiBase}/function-runner/benchmark-function/execute`, {
+        const response = await apiFetch(`${this.apiBase}/compute/functions/benchmark-function/execute`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
@@ -98,7 +99,7 @@ export class FunctionBenchmark {
       for (let i = batchStart; i < batchEnd; i++) {
         const opStart = Date.now();
         promises.push(
-          fetch(`${this.apiBase}/function-runner/benchmark-function/execute`, {
+          apiFetch(`${this.apiBase}/compute/functions/benchmark-function/execute`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'include',
@@ -137,7 +138,7 @@ export class FunctionBenchmark {
     for (let i = 0; i < count; i++) {
       try {
         // Delete function
-        await fetch(`${this.apiBase}/function-runner/benchmark-function`, {
+        await apiFetch(`${this.apiBase}/compute/functions/benchmark-function`, {
           method: 'DELETE',
           credentials: 'include'
         }).catch(() => {});
@@ -148,7 +149,7 @@ export class FunctionBenchmark {
 
         // Invoke
         const opStart = Date.now();
-        await fetch(`${this.apiBase}/function-runner/benchmark-function/execute`, {
+        await apiFetch(`${this.apiBase}/compute/functions/benchmark-function/execute`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
@@ -176,7 +177,7 @@ export class FunctionBenchmark {
 
   async cleanup() {
     try {
-      await fetch(`${this.apiBase}/function-runner/benchmark-function`, {
+      await apiFetch(`${this.apiBase}/function-runner/benchmark-function`, {
         method: 'DELETE',
         credentials: 'include'
       });
