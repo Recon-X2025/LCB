@@ -182,7 +182,7 @@ export class SnapshotManager {
    */
   async getSnapshot(snapshotId) {
     await this.initialize();
-    if (!/^snapshot-\\d+-[a-f0-9]{8}$/.test(snapshotId || '')) {
+    if (!/^snapshot-\d+-[a-f0-9]{8}$/.test(snapshotId || '')) {
       return null;
     }
     const snapshotDir = join(this.snapshotsPath, snapshotId);
