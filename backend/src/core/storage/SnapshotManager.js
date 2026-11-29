@@ -144,6 +144,39 @@ export class SnapshotManager {
   }
 
   /**
+   * Verify snapshot contents against the checksum stored at creation time.
+   */
+  async verifySnapshot(snapshotId) {
+    await this.initialize();
+    if (!/^snapshot-\\d+-[a-f0-9]{8}$/.test(snapshotId || '')) {
+      return { valid: false, reason: 'Invalid snapshot identifier' };
+    }
+
+    const snapshotDir = join(this.snapshotsPath, snapshotId);
+    const snapshotFile = join(snapshotDir, 'snapshot.json');
+    const metadataFile = join(snapshotDir, 'metadata.json');
+    if (!existsSync(snapshotFile) || !existsSync(metadataFile)) {
+      return { valid: false, reason: 'Snapshot files are missing' };
+    }
+
+    try {
+      const metadata = JSON.parse(await readFile(metadataFile, 'utf-8'));
+      const snapshotData = JSON.parse(await readFile(snapshotFile, 'utf-8'));
+      const actualChecksum = this.calculateChecksum(snapshotData);
+      const valid = actualChecksum === metadata.checksum;
+      return {
+        valid,
+        snapshotId,
+        expectedChecksum: metadata.checksum,
+        actualChecksum,
+        reason: valid ? null : 'Snapshot checksum mismatch'
+      };
+    } catch (err) {
+      return { valid: false, snapshotId, reason: err.message };
+    }
+  }
+
+  /**
    * Get snapshot metadata
    */
   async getSnapshot(snapshotId) {
@@ -175,6 +208,11 @@ export class SnapshotManager {
 
     if (!existsSync(snapshotFile) || !existsSync(metadataFile)) {
       throw new Error(`Snapshot ${snapshotId} not found`);
+    }
+
+    const verification = await this.verifySnapshot(snapshotId);
+    if (!verification.valid) {
+      throw new Error(verification.reason || 'Snapshot verification failed');
     }
 
     const metadata = JSON.parse(await readFile(metadataFile, 'utf-8'));
