@@ -2,6 +2,8 @@
  * KV Store Benchmark
  */
 
+import { apiFetch } from '../api-client.js';
+
 export class KVBenchmark {
   constructor(apiBase) {
     this.apiBase = apiBase;
@@ -34,7 +36,7 @@ export class KVBenchmark {
 
     for (let i = 0; i < count; i++) {
       try {
-        await fetch(`${this.apiBase}/kv-store/benchmark:seq:${i}`, {
+        await apiFetch(`${this.apiBase}/kv-store/benchmark:seq:${i}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
@@ -60,7 +62,7 @@ export class KVBenchmark {
 
     for (let i = 0; i < count; i++) {
       try {
-        await fetch(`${this.apiBase}/kv-store/benchmark:seq:${i}`, {
+        await apiFetch(`${this.apiBase}/kv-store/benchmark:seq:${i}`, {
           credentials: 'include'
         });
       } catch (err) {
@@ -92,7 +94,7 @@ export class KVBenchmark {
       for (let i = batchStart; i < batchEnd; i++) {
         const opStart = Date.now();
         promises.push(
-          fetch(`${this.apiBase}/kv-store/benchmark:concurrent:${i}`, {
+          apiFetch(`${this.apiBase}/kv-store/benchmark:concurrent:${i}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'include',
@@ -138,7 +140,7 @@ export class KVBenchmark {
       for (let i = batchStart; i < batchEnd; i++) {
         const opStart = Date.now();
         promises.push(
-          fetch(`${this.apiBase}/kv-store/benchmark:concurrent:${i}`, {
+          apiFetch(`${this.apiBase}/kv-store/benchmark:concurrent:${i}`, {
             credentials: 'include'
           })
             .then(() => {
@@ -181,7 +183,7 @@ export class KVBenchmark {
         // 50% writes, 50% reads
         if (i % 2 === 0) {
           promises.push(
-            fetch(`${this.apiBase}/kv-store/benchmark:mixed:${i}`, {
+            apiFetch(`${this.apiBase}/kv-store/benchmark:mixed:${i}`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               credentials: 'include',
@@ -190,7 +192,7 @@ export class KVBenchmark {
           );
         } else {
           promises.push(
-            fetch(`${this.apiBase}/kv-store/benchmark:mixed:${i - 1}`, {
+            apiFetch(`${this.apiBase}/kv-store/benchmark:mixed:${i - 1}`, {
               credentials: 'include'
             }).catch(() => errors++)
           );
