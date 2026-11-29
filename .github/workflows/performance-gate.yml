@@ -36,6 +36,17 @@ jobs:
           cd benchmarks
           npm install
       
+      - name: Generate ephemeral benchmark administrator
+        run: |
+          USERNAME="ci-admin"
+          PASSWORD="$(openssl rand -hex 24)"
+          {
+            echo "USERNAME=$USERNAME"
+            echo "PASSWORD=$PASSWORD"
+            echo "LCB_BOOTSTRAP_ADMIN_USERNAME=$USERNAME"
+            echo "LCB_BOOTSTRAP_ADMIN_PASSWORD=$PASSWORD"
+          } >> "$GITHUB_ENV"
+
       - name: Start Local Cloud backend
         run: |
           pnpm --filter backend start > /tmp/lcb-backend.log 2>&1 &
@@ -53,11 +64,9 @@ jobs:
       - name: Run benchmarks
         run: |
           cd benchmarks
-          API_BASE=http://localhost:3001/api USERNAME=admin PASSWORD=admin npm run benchmark:all
+          API_BASE=http://localhost:3001/api npm run benchmark:all
         env:
           API_BASE: http://localhost:3001/api
-          USERNAME: admin
-          PASSWORD: admin
       
       - name: Upload benchmark results
         if: always()
