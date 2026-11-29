@@ -64,7 +64,8 @@ class BenchmarkRunner {
     for (const [benchmarkName, benchmarkResults] of Object.entries(this.results.benchmarks)) {
       for (const [testName, metrics] of Object.entries(benchmarkResults)) {
         if (metrics.errors > 0) {
-          failures.push(`${benchmarkName}/${testName}: ${metrics.errors} failed request(s)`);
+          const details = metrics.failure || (metrics.failures || []).slice(0, 3).join('; ');
+          failures.push(`${benchmarkName}/${testName}: ${metrics.errors} failed request(s)${details ? ` — ${details}` : ''}`);
         }
       }
     }
@@ -94,6 +95,14 @@ class BenchmarkRunner {
       }
       if (metrics.errors) {
         console.log(chalk.red(`    Errors: ${metrics.errors}`));
+      }
+      if (metrics.failure) {
+        console.log(chalk.red(`    Failure: ${metrics.failure}`));
+      }
+      if (metrics.failures?.length) {
+        for (const failure of metrics.failures.slice(0, 3)) {
+          console.log(chalk.red(`    Failure: ${failure}`));
+        }
       }
     }
   }
