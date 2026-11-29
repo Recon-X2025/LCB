@@ -1,7 +1,6 @@
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import cookie from '@fastify/cookie';
-import session from '@fastify/session';
 import { readFile } from 'fs/promises';
 import { existsSync } from 'fs';
 import { loadServices, registerServiceRoutes } from './core/service-loader.js';
@@ -18,29 +17,7 @@ const fastify = Fastify({
   logger: true
 });
 
-// Register CORS
-await fastify.register(cors, {
-  origin: true,
-  credentials: true
-});
-
-// Register cookie support
-await fastify.register(cookie, {
-  secret: 'local-cloud-secret-key-change-in-production'
-});
-
-// Register session support (disabled - using IdentityStore for session management)
-// await fastify.register(session, {
-//   cookieName: 'sessionId',
-//   secret: 'local-cloud-session-secret-change-in-production',
-//   cookie: {
-//     secure: false, // Set to true in production with HTTPS
-//     httpOnly: true,
-//     maxAge: 24 * 60 * 60 * 1000 // 24 hours
-//   }
-// });
-
-// Load config
+// Load config before registering security-sensitive plugins.
 let config = {};
 try {
   if (existsSync('./config.json')) {
@@ -48,8 +25,40 @@ try {
     config = JSON.parse(configContent);
   }
 } catch (err) {
-  console.warn('Could not load config.json, using defaults');
+  console.warn('Could not load config.json, using defaults:', err.message);
 }
+
+// Restrict credentialed CORS to explicitly configured origins.
+const configuredOrigins = config.security?.corsOrigins ?? process.env.LCB_CORS_ORIGINS;
+const allowedOrigins = (Array.isArray(configuredOrigins)
+  ? configuredOrigins
+  : typeof configuredOrigins === 'string'
+    ? configuredOrigins.split(',')
+    : [
+        'http://localhost:5173',
+        'http://127.0.0.1:5173',
+        'http://localhost:3000',
+        'http://127.0.0.1:3000'
+      ])
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+await fastify.register(cors, {
+  origin: (origin, callback) => {
+    callback(null, !origin || allowedOrigins.includes(origin));
+  },
+  credentials: true
+});
+
+// Cookie signing is optional in development; production must provide a strong secret.
+const cookieSecret = process.env.LCB_COOKIE_SECRET || config.security?.cookieSecret;
+if (cookieSecret && cookieSecret.length < 32) {
+  throw new Error('LCB_COOKIE_SECRET must contain at least 32 characters');
+}
+if (process.env.NODE_ENV === 'production' && !cookieSecret) {
+  throw new Error('LCB_COOKIE_SECRET is required in production');
+}
+await fastify.register(cookie, cookieSecret ? { secret: cookieSecret } : {});
 
 // Initialize cluster if enabled
 let clusterManager = null;
