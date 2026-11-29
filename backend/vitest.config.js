@@ -23,6 +23,7 @@ export default defineConfig({
       'tests/auth/**/*.test.js',
       'tests/storage.test.js',
       'tests/policy-engine.v1.test.js',
+      'tests/policy-enforcement.v1.test.js',
       'tests/multi-language-runtime.test.js'
     ],
     exclude: ['node_modules', 'dist'],
