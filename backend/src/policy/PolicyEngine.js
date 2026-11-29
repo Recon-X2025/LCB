@@ -423,6 +423,29 @@ export class PolicyEngine extends EventEmitter {
   }
 
   /**
+   * Load policy assignments and their source for a tenant.
+   */
+  async loadTenantPolicies(tenant) {
+    const storedIds = await this.storageManager.get(`policy:tenant:${tenant}`);
+    const policyIds = Array.isArray(storedIds) ? storedIds : [];
+    this.tenantPolicies.set(tenant, policyIds);
+
+    for (const policyId of policyIds) {
+      if (this.policies.has(policyId)) continue;
+
+      const storedPolicy = await this.storageManager.get(`policy:${policyId}`);
+      if (!storedPolicy?.source) {
+        throw new Error(`Assigned policy ${policyId} is missing or has no source`);
+      }
+
+      const compiled = this.compilePolicy(policyId, storedPolicy.source);
+      if (!compiled.success) {
+        throw new Error(`Stored policy ${policyId} could not be compiled: ${compiled.error}`);
+      }
+    }
+  }
+
+  /**
    * Check if action is allowed
    */
   async checkAccess(tenant, action, resource, context = {}) {
