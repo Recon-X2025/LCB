@@ -10,7 +10,6 @@ const __dirname = dirname(__filename);
 
 let storage = null;
 let filesBasePath = null;
-let fastifyInstance = null;
 
 function toPublicMetadata(metadata) {
   const result = { ...metadata };
@@ -36,7 +35,6 @@ function isSafeName(value) {
  * Register API routes for file-storage service
  */
 export function registerRoutes(fastify) {
-  fastifyInstance = fastify;
   
   // Upload a file
   fastify.post('/api/file-storage/upload', { preHandler: [authMiddleware, requirePermission('file-storage', 'create')] }, async (request, reply) => {
@@ -419,7 +417,6 @@ export async function stop(instance) {
   console.log('🛑 Stopping File Storage service...');
   
   storage = null;
-  fastifyInstance = null;
   
   if (instance) {
     instance.status = 'stopped';
