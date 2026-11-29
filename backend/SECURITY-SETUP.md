@@ -35,3 +35,7 @@ Any previously committed private signing key must be considered compromised and 
 ## Runtime data
 
 The root `data/` and `backend/data/` directories contain runtime state, audit records, traces, databases and secrets. They are intentionally excluded from Git. Back them up using a private backup system; never commit their contents.
+
+## Local key-value storage migration
+
+New LocalKV filenames encode non-filesystem-safe keys reversibly. Existing safe-key files remain compatible, and legacy sanitized files are migrated when their original key is first accessed. If two old logical keys previously sanitized to the same filename, their distinction cannot be reconstructed from that file alone; back up any existing local store before upgrading and review known collisions.
