@@ -52,7 +52,9 @@ async function replaceDirectory(source, target) {
     }
     await rename(staged, target);
     if (movedPrevious) {
-      await rm(previous, { recursive: true, force: true });
+      await rm(previous, { recursive: true, force: true }).catch((err) => {
+        console.warn('Could not remove pre-restore files directory:', err.message);
+      });
     }
   } catch (err) {
     if (movedPrevious && !existsSync(target) && existsSync(previous)) {
