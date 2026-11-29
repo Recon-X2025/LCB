@@ -91,7 +91,11 @@ export class LocalKVEngine extends IStorageEngine {
     // logical key, then move it to the reversible path so future access is safe.
     const contents = await readFile(legacyPath);
     await writeFile(newPath, contents);
-    await unlink(legacyPath);
+    try {
+      await unlink(legacyPath);
+    } catch (err) {
+      if (err.code !== 'ENOENT') throw err;
+    }
     await this.refreshKeysCache();
   }
 
