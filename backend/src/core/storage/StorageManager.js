@@ -92,6 +92,17 @@ export class StorageManager {
    * Initialize storage manager with engine from config
    */
   async initialize(keyStorage = null) {
+    // Initialization is shared by auth, policy and API services. Repeated calls
+    // must not recreate the engine or migrate/close the active store.
+    if (this.currentEngine) {
+      if (keyStorage && !this.keyStorage) {
+        const { EncryptedStorage } = await import('../../crypto/EncryptedStorage.js');
+        this.currentEngine = new EncryptedStorage(this.currentEngine, keyStorage);
+        this.keyStorage = keyStorage;
+      }
+      return this.currentEngine;
+    }
+
     await this.loadConfig();
     const engineType = this.config.storage.engine;
     const options = this.config.storage.options || {};
