@@ -45,6 +45,7 @@ describe('BackupManager Internal V1', () => {
         return { id, size: 2 };
       }),
       restoreSnapshot: vi.fn(async () => ({ errors: 0, restored: 2, skipped: 0 })),
+      verifySnapshot: vi.fn(async () => ({ valid: true })),
       deleteSnapshot: vi.fn(async (id) => {
         await rm(join(snapshotsPath, id), { recursive: true, force: true });
       })
@@ -100,6 +101,19 @@ describe('BackupManager Internal V1', () => {
   it('rejects incremental backups until that backup mode is implemented', async () => {
     await expect(manager.createBackup({ type: 'incremental' }))
       .rejects.toThrow('Only full backups are supported in Internal V1');
+  });
+
+  it('verifies the storage snapshot and uploaded-file checksum', async () => {
+    const backup = await manager.createBackup({ name: 'Verify test' });
+    const valid = await manager.verifyBackup(backup.id);
+    expect(valid.success).toBe(true);
+    expect(valid.storage.valid).toBe(true);
+    expect(valid.files.valid).toBe(true);
+
+    await writeFile(join(snapshotsPath, backup.snapshotId, 'files', 'report.txt'), 'tampered');
+    const invalid = await manager.verifyBackup(backup.id);
+    expect(invalid.success).toBe(false);
+    expect(invalid.files.valid).toBe(false);
   });
 
   it('does not claim an RTO until a restore has actually been measured', async () => {
