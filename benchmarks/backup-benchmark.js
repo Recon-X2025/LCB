@@ -13,6 +13,7 @@ export class BackupBenchmark {
   async run() {
     const results = {};
     results.createBackup = await this.benchmarkCreateBackup();
+    results.verifyBackup = await this.benchmarkVerifyBackup();
     results.restoreBackup = await this.benchmarkRestoreBackup();
     results.listBackups = await this.benchmarkListBackups(3);
     return results;
@@ -38,6 +39,42 @@ export class BackupBenchmark {
       if (!this.lastBackupId) {
         errors++;
         failure = 'Backup creation returned no backup ID';
+      }
+    } catch (err) {
+      errors++;
+      failure = err.message;
+    }
+
+    const duration = Date.now() - start;
+    return {
+      operations: 1,
+      duration,
+      throughput: duration > 0 ? 1000 / duration : 0,
+      errors,
+      failure
+    };
+  }
+
+  async benchmarkVerifyBackup() {
+    if (!this.lastBackupId) {
+      return {
+        operations: 0,
+        duration: 0,
+        throughput: 0,
+        errors: 1,
+        failure: 'No backup ID is available for verification'
+      };
+    }
+
+    const start = Date.now();
+    let errors = 0;
+    let failure = null;
+    try {
+      const response = await apiFetch(`${this.apiBase}/backup/${encodeURIComponent(this.lastBackupId)}/verify`);
+      const data = await response.json();
+      if (data.success !== true) {
+        errors++;
+        failure = data.files?.reason || data.storage?.reason || 'Backup verification failed';
       }
     } catch (err) {
       errors++;
