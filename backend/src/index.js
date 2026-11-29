@@ -129,20 +129,15 @@ try {
   console.warn('Container runtime initialization skipped:', err.message);
 }
 
-// Initialize snapshot system
+// Initialize backup compression and restore helpers.
 try {
-  const { getSnapshotManager } = await import('./sync/snapshotManager.js');
   const { getSnapshotCompressor } = await import('./sync/snapshotCompressor.js');
   const { getSnapshotRestorer } = await import('./sync/snapshotRestorer.js');
-  const snapshotManager = getSnapshotManager();
-  const snapshotCompressor = getSnapshotCompressor();
-  const snapshotRestorer = getSnapshotRestorer();
-  await snapshotManager.initialize();
-  await snapshotCompressor.initialize();
-  await snapshotRestorer.initialize();
-  console.log('✓ Snapshot system initialized');
+  await getSnapshotCompressor().initialize();
+  await getSnapshotRestorer().initialize();
+  console.log('✓ Backup compression and restore helpers initialized');
 } catch (err) {
-  console.warn('Failed to initialize snapshot system:', err.message);
+  console.warn('Backup helper initialization skipped:', err.message);
 }
 
 // Initialize audit logger
