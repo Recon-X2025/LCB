@@ -18,7 +18,9 @@ function isSafeName(value) {
     value.length <= 255 &&
     value !== '.' &&
     value !== '..' &&
-    !/[\\/\\\\\\0]/.test(value);
+    !value.includes('/') &&
+    !value.includes('\\\\') &&
+    !value.includes('\\0');
 }
 
 /**
