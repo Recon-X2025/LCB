@@ -1,4 +1,5 @@
-import { createStorage } from '../../src/core/storage.js';
+import { getStorageManager } from '../../src/core/storage/StorageManager.js';
+import { authMiddleware, requirePermission } from '../../src/auth/AuthMiddleware.js';
 
 let storage = null;
 let fastifyInstance = null;
@@ -10,7 +11,7 @@ export function registerRoutes(fastify) {
   fastifyInstance = fastify;
   
   // Get value by key
-  fastify.get('/api/kv-store/:key', async (request, reply) => {
+  fastify.get('/api/kv-store/:key', { preHandler: [authMiddleware, requirePermission('kv-store', 'get')] }, async (request, reply) => {
     const { key } = request.params;
     
     try {
@@ -31,7 +32,7 @@ export function registerRoutes(fastify) {
   });
   
   // Set value by key
-  fastify.post('/api/kv-store/:key', async (request, reply) => {
+  fastify.post('/api/kv-store/:key', { preHandler: [authMiddleware, requirePermission('kv-store', 'create')] }, async (request, reply) => {
     const { key } = request.params;
     const { value } = request.body;
     
@@ -52,7 +53,7 @@ export function registerRoutes(fastify) {
   });
   
   // Delete key
-  fastify.delete('/api/kv-store/:key', async (request, reply) => {
+  fastify.delete('/api/kv-store/:key', { preHandler: [authMiddleware, requirePermission('kv-store', 'delete')] }, async (request, reply) => {
     const { key } = request.params;
     
     try {
@@ -73,7 +74,7 @@ export function registerRoutes(fastify) {
   });
   
   // List all keys (with optional prefix)
-  fastify.get('/api/kv-store', async (request, reply) => {
+  fastify.get('/api/kv-store', { preHandler: [authMiddleware, requirePermission('kv-store', 'list')] }, async (request, reply) => {
     const { prefix = '' } = request.query;
     
     try {
@@ -94,11 +95,8 @@ export function registerRoutes(fastify) {
  * List keys with optional prefix
  */
 async function listKeys(prefix = '') {
-  // This is a simplified implementation
-  // In a real scenario, we'd need to scan storage
-  // For now, we'll return an empty array as storage abstraction
-  // doesn't have a list method
-  return [];
+  const keys = await storage.list(`kv:${prefix}`);
+  return keys.map((key) => key.slice(3));
 }
 
 /**
@@ -108,9 +106,13 @@ export async function start() {
   console.log('🚀 Starting KV Store service...');
   
   // Initialize storage with sqlite adapter for better performance
-  storage = createStorage('sqlite', {
-    dbPath: './data/kv-store.db'
-  });
+  const storageManager = getStorageManager();
+  storage = {
+    get: storageManager.get.bind(storageManager),
+    set: storageManager.put.bind(storageManager),
+    delete: storageManager.delete.bind(storageManager),
+    list: storageManager.list.bind(storageManager)
+  };
   
   return {
     startedAt: new Date().toISOString(),
@@ -124,10 +126,6 @@ export async function start() {
  */
 export async function stop(instance) {
   console.log('🛑 Stopping KV Store service...');
-  
-  if (storage && storage.adapter && storage.adapter.close) {
-    storage.adapter.close();
-  }
   
   storage = null;
   fastifyInstance = null;
