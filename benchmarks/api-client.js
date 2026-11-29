@@ -9,7 +9,9 @@ export async function apiFetch(url, options = {}) {
 
   const response = await fetch(url, { ...options, headers });
   if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`);
+    const responseBody = await response.text().catch(() => '');
+    const detail = responseBody ? `: ${responseBody.slice(0, 500)}` : '';
+    throw new Error(`HTTP ${response.status} for ${url}${detail}`);
   }
   return response;
 }
