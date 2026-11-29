@@ -2,7 +2,7 @@
  * Benchmark Runner - Main entry point
  */
 
-import { SnapshotBenchmark } from './benchmarks/snapshot-benchmark.js';
+import { BackupBenchmark } from './backup-benchmark.js';
 import chalk from 'chalk';
 import { mkdir, writeFile } from 'fs/promises';
 import { join } from 'path';
@@ -56,13 +56,11 @@ class BenchmarkRunner {
 
     await this.authenticate();
 
-    // Internal V1 performance scope: backup/snapshot operations only.
-    // KV CRUD, queues and function execution are not yet part of the supported
-    // API surface for this initial internal release.
-    console.log(chalk.cyan('\n📊 Running Backup/Snapshot Benchmarks...'));
-    const snapshotBenchmark = new SnapshotBenchmark(API_BASE);
-    this.results.benchmarks.snapshots = await snapshotBenchmark.run();
-    this.printResults('Backup/Snapshot', this.results.benchmarks.snapshots);
+    // Internal V1 performance scope: full local backup, restore and list operations.
+    console.log(chalk.cyan('\n📊 Running Backup Benchmarks...'));
+    const backupBenchmark = new BackupBenchmark(API_BASE);
+    this.results.benchmarks.backups = await backupBenchmark.run();
+    this.printResults('Backup', this.results.benchmarks.backups);
 
     // Save results even when an operation failed so the failure is diagnosable.
     await this.saveResults();
