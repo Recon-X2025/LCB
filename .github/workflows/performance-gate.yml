@@ -11,6 +11,7 @@ on:
     branches: [main, develop]
     paths:
       - 'backend/**'
+      - 'benchmarks/**'
       - '.github/workflows/performance-gate.yml'
 
 jobs:
