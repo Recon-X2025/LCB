@@ -12,6 +12,9 @@ const __dirname = dirname(__filename);
  */
 const serviceRegistry = new Map();
 
+// Only storage services are loaded in Internal V1. Messaging and arbitrary
+// function-runner services remain deferred until separately reviewed.
+
 /**
  * Load all services from the services directory
  */
@@ -22,6 +25,12 @@ export async function loadServices() {
     const entries = await readdir(servicesPath, { withFileTypes: true });
     
     for (const entry of entries) {
+      if (!entry.isDirectory() || !['file-storage', 'kv-store'].includes(entry.name)) {
+        if (entry.isDirectory()) {
+          console.info(`Skipping deferred service in Internal V1: ${entry.name}`);
+        }
+        continue;
+      }
       if (entry.isDirectory()) {
         const servicePath = join(servicesPath, entry.name);
         const serviceJsonPath = join(servicePath, 'service.json');
