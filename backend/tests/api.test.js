@@ -14,7 +14,7 @@ describe('API Routes', () => {
     await fastify.register(import('@fastify/cors'));
     await fastify.register(import('@fastify/cookie'));
     await fastify.register(import('@fastify/session'), {
-      secret: 'test-secret',
+      secret: 'test-secret-for-fastify-session-tests-32chars',
     });
 
     // Mock services for testing
