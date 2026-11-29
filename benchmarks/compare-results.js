@@ -12,7 +12,7 @@ const REGRESSION_THRESHOLD = 0.10; // 10% performance degradation
 
 async function setOutput(name, value) {
   if (process.env.GITHUB_OUTPUT) {
-    await appendFile(process.env.GITHUB_OUTPUT, `${name}=${value}\\n`);
+    await appendFile(process.env.GITHUB_OUTPUT, `${name}=${value}\n`);
   }
 }
 
