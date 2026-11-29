@@ -34,7 +34,11 @@ export function registerRoutes(fastify) {
   
   // Upload a file
   fastify.post('/api/file-storage/upload', { preHandler: [authMiddleware, requirePermission('file-storage', 'create')] }, async (request, reply) => {
-    const { filename, content, metadata = {} } = request.body;
+    const body = request.body ?? {};
+    const { filename, content } = body;
+    const metadata = body.metadata && typeof body.metadata === 'object' && !Array.isArray(body.metadata)
+      ? body.metadata
+      : {};
     
     if (!isSafeName(filename) || typeof content !== 'string' || content.length === 0) {
       return reply.code(400).send({
@@ -51,7 +55,6 @@ export function registerRoutes(fastify) {
       const fileMetadata = {
         ...metadata,
         filename,
-        path: filePath,
         size: content.length,
         uploadedAt: new Date().toISOString()
       };
@@ -96,10 +99,11 @@ export function registerRoutes(fastify) {
       
       const content = await readFile(filePath, 'utf-8');
       
+      const { path: internalPath, ...publicMetadata } = metadata;
       return {
         filename,
         content,
-        metadata
+        metadata: publicMetadata
       };
     } catch (err) {
       return reply.code(500).send({
@@ -111,6 +115,9 @@ export function registerRoutes(fastify) {
   // Get file metadata
   fastify.get('/api/file-storage/:filename/metadata', { preHandler: [authMiddleware, requirePermission('file-storage', 'get')] }, async (request, reply) => {
     const { filename } = request.params;
+    if (!isSafeName(filename)) {
+      return reply.code(400).send({ error: 'Invalid filename' });
+    }
     
     try {
       const metadata = await storage.get(`file:${filename}`);
@@ -121,7 +128,8 @@ export function registerRoutes(fastify) {
         });
       }
       
-      return { filename, metadata };
+      const { path: internalPath, ...publicMetadata } = metadata;
+      return { filename, metadata: publicMetadata };
     } catch (err) {
       return reply.code(500).send({
         error: err.message
@@ -132,6 +140,9 @@ export function registerRoutes(fastify) {
   // Delete a file
   fastify.delete('/api/file-storage/:filename', { preHandler: [authMiddleware, requirePermission('file-storage', 'delete')] }, async (request, reply) => {
     const { filename } = request.params;
+    if (!isSafeName(filename)) {
+      return reply.code(400).send({ error: 'Invalid filename' });
+    }
     
     try {
       const metadata = await storage.get(`file:${filename}`);
@@ -202,7 +213,6 @@ export function registerRoutes(fastify) {
       
       const bucketMetadata = {
         name,
-        path: bucketPath,
         createdAt: new Date().toISOString(),
         fileCount: 0
       };
@@ -240,8 +250,9 @@ export function registerRoutes(fastify) {
       for (const bucketName of bucketList) {
         const bucketKey = `bucket:${bucketName}`;
         const bucket = await storage.get(bucketKey);
-        if (bucket) {
-          buckets.push(bucket);
+        if (bucket && isSafeName(bucketName)) {
+          const { path: internalPath, ...publicBucket } = bucket;
+          buckets.push(publicBucket);
         }
       }
       
@@ -283,7 +294,6 @@ export function registerRoutes(fastify) {
       const fileMetadata = {
         fileName,
         bucket: bucketName,
-        path: filePath,
         size: fileContent.length,
         uploadedAt: new Date().toISOString()
       };
@@ -341,11 +351,12 @@ export function registerRoutes(fastify) {
       
       const fileContent = await readFile(filePath);
       
+      const { path: internalPath, ...publicMetadata } = fileMetadata;
       return {
         fileName,
         bucket: bucketName,
         content: fileContent.toString('base64'),
-        metadata: fileMetadata
+        metadata: publicMetadata
       };
     } catch (err) {
       return reply.code(500).send({
@@ -385,7 +396,6 @@ export async function start() {
     startedAt: new Date().toISOString(),
     status: 'running',
     storage: 'sqlite',
-    filesPath: filesBasePath
   };
 }
 
