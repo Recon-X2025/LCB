@@ -30,7 +30,8 @@ export class SnapshotManager {
     const {
       name = null,
       description = '',
-      includeMetadata = true
+      includeMetadata = true,
+      excludePrefixes = []
     } = options;
 
     const snapshotId = `snapshot-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
@@ -41,7 +42,9 @@ export class SnapshotManager {
 
     try {
       // Get all keys in namespace
-      const allKeys = await this.storageManager.list(namespace);
+      const allKeys = (await this.storageManager.list(namespace)).filter(
+        (key) => !excludePrefixes.some((prefix) => key.startsWith(prefix))
+      );
       const snapshotData = {
         namespace,
         keys: [],
@@ -156,7 +159,9 @@ export class SnapshotManager {
   async restoreSnapshot(snapshotId, options = {}) {
     const {
       namespace = null, // Override namespace
-      overwrite = false // Overwrite existing keys
+      overwrite = false, // Overwrite existing keys
+      replaceNamespace = false,
+      excludePrefixes = []
     } = options;
 
     const snapshotDir = join(this.snapshotsPath, snapshotId);
@@ -170,10 +175,27 @@ export class SnapshotManager {
     const metadata = JSON.parse(await readFile(metadataFile, 'utf-8'));
     const snapshotData = JSON.parse(await readFile(snapshotFile, 'utf-8'));
 
-    const targetNamespace = namespace || snapshotData.namespace;
+    const targetNamespace = namespace ?? snapshotData.namespace;
     const restored = [];
     const skipped = [];
     const errors = [];
+
+    if (replaceNamespace) {
+      const snapshotKeys = new Set(snapshotData.keys.map(({ key }) => (
+        namespace && namespace !== snapshotData.namespace
+          ? key.replace(snapshotData.namespace, namespace)
+          : key
+      )));
+      const currentKeys = await this.storageManager.list(targetNamespace);
+      for (const key of currentKeys) {
+        if (
+          !snapshotKeys.has(key) &&
+          !excludePrefixes.some((prefix) => key.startsWith(prefix))
+        ) {
+          await this.storageManager.delete(key);
+        }
+      }
+    }
 
     // Restore each key-value pair
     for (const { key, value } of snapshotData.keys) {
