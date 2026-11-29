@@ -153,10 +153,10 @@ The first internal release is being narrowed to these core workflows:
 - Identity, login and role-based access
 - Container application lifecycle management
 - Storage and file/object access
-- Backup, restore and recovery verification
+- Full local backups of shared storage and uploaded files, with restore
 - Basic health, resource and log monitoring
 
-The following areas are deferred until the core path is stable and reviewed: arbitrary function execution, federation, blockchain, IoT, CDN/edge, marketplace, billing, clustering and advanced multi-tenancy.
+The following areas are deferred until the core path is stable and reviewed: arbitrary function execution, event-bus and queue services, scheduled backup execution, backup replication, federation, blockchain, IoT, CDN/edge, marketplace, billing, clustering, plugins and advanced multi-tenancy.
 
 The [MASTER_BLUEPRINT.md](./MASTER_BLUEPRINT.md) remains the broader roadmap; roadmap phase labels are not a statement of production readiness.
 
@@ -168,18 +168,18 @@ The [MASTER_BLUEPRINT.md](./MASTER_BLUEPRINT.md) remains the broader roadmap; ro
 - **Initial access**: First administrator is bootstrapped from environment credentials only
 - **Function execution**: Disabled in Internal V1 until a real isolation boundary is available
 - **Secrets and runtime data**: Provision outside Git; `data/` and `backend/data/` are ignored
-- **License signing**: Production keys must be mounted or provided through protected paths
+- **Licensing**: License issuance and signing are outside the Internal V1 startup profile
 
 ## 🧪 Testing
 
 - **Framework**: Vitest for the maintained backend and frontend suites
-- **Backend scope**: Focused Internal V1 auth, API, storage and policy regression tests; legacy suites for deferred modules are not yet migrated
+- **Backend scope**: Focused Internal V1 auth, API, storage, backup and policy regression tests; legacy suites for deferred modules are not yet migrated
 - **Coverage**: Reports are generated; there is no enforced minimum threshold yet
 - **CI**: Lint, unit tests, security/dependency scans, SBOM, container build and integration checks
 
 ## 📊 Performance
 
-- CI runs smoke benchmarks for key-value, queue and snapshot/backup operations
+- CI runs smoke benchmarks for snapshot and backup operations
 - The workflow currently verifies that benchmark operations complete; it does not claim regression detection until a committed baseline is established
 - Historical benchmark figures are indicative only and are not production service-level objectives
 
