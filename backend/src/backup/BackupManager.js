@@ -141,6 +141,8 @@ export class BackupManager extends EventEmitter {
         throw new Error('Snapshot manager returned an invalid snapshot identifier');
       }
 
+      backup.snapshotId = snapshot.id;
+      backup.location = snapshot.id;
       const snapshotDirectory = resolve(this.snapshotManager.snapshotsPath, snapshot.id);
       if (existsSync(this.filesPath)) {
         await cp(this.filesPath, join(snapshotDirectory, 'files'), {
@@ -150,8 +152,6 @@ export class BackupManager extends EventEmitter {
         backup.filesIncluded = true;
       }
 
-      backup.snapshotId = snapshot.id;
-      backup.location = snapshot.id;
       backup.size = await directorySize(snapshotDirectory);
       backup.status = 'completed';
       backup.completedAt = new Date().toISOString();
