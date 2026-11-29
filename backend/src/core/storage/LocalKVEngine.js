@@ -47,7 +47,9 @@ export class LocalKVEngine extends IStorageEngine {
   }
 
   decodeKey(fileKey) {
-    if (!fileKey.startsWith('~b64~')) return fileKey;
+    if (!fileKey.startsWith('~b64~')) {
+      return fileKey;
+    }
     try {
       return Buffer.from(fileKey.slice(5), 'base64url').toString('utf-8');
     } catch {
@@ -96,7 +98,9 @@ export class LocalKVEngine extends IStorageEngine {
   async put(key, value) {
     const filePath = this.getFilePath(key);
     const tombstonePath = this.getTombstonePath(key);
-    if (existsSync(tombstonePath)) await unlink(tombstonePath);
+    if (existsSync(tombstonePath)) {
+      await unlink(tombstonePath);
+    }
     
     try {
       if (this.binaryMode && Buffer.isBuffer(value)) {
@@ -140,10 +144,14 @@ export class LocalKVEngine extends IStorageEngine {
     const filePath = this.getFilePath(key);
 
     if (!existsSync(filePath)) {
-      if (existsSync(this.getTombstonePath(key))) return null;
+      if (existsSync(this.getTombstonePath(key))) {
+        return null;
+      }
       await this.migrateLegacyKey(key);
     }
-    if (!existsSync(filePath)) return null;
+    if (!existsSync(filePath)) {
+      return null;
+    }
     
     try {
       if (this.binaryMode) {
@@ -166,7 +174,9 @@ export class LocalKVEngine extends IStorageEngine {
     const hasCurrent = existsSync(filePath);
     const hasLegacy = legacyPath !== filePath && existsSync(legacyPath);
 
-    if (!hasCurrent && !hasLegacy) return false;
+    if (!hasCurrent && !hasLegacy) {
+      return false;
+    }
 
     try {
       if (hasCurrent) {
