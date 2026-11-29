@@ -22,7 +22,9 @@ describe('PolicyEngine Internal V1 access checks', () => {
   it('loads assigned policy source and evaluates it before allowing access', async () => {
     const storageManager = {
       get: vi.fn(async (key) => {
-        if (key === 'policy:tenant:acme') return ['admin-only'];
+        if (key === 'policy:tenant:acme') {
+          return ['admin-only'];
+        }
         if (key === 'policy:admin-only') {
           return {
             id: 'admin-only',
