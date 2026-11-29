@@ -1,4 +1,5 @@
-import { createStorage } from '../../src/core/storage.js';
+import { getStorageManager } from '../../src/core/storage/StorageManager.js';
+import { authMiddleware, requirePermission } from '../../src/auth/AuthMiddleware.js';
 import { writeFile, readFile, mkdir, unlink } from 'fs/promises';
 import { join, dirname } from 'path';
 import { existsSync } from 'fs';
@@ -11,6 +12,15 @@ let storage = null;
 let filesBasePath = null;
 let fastifyInstance = null;
 
+function isSafeName(value) {
+  return typeof value === 'string' &&
+    value.length > 0 &&
+    value.length <= 255 &&
+    value !== '.' &&
+    value !== '..' &&
+    !/[\\/\\\\\\0]/.test(value);
+}
+
 /**
  * Register API routes for file-storage service
  */
@@ -18,10 +28,10 @@ export function registerRoutes(fastify) {
   fastifyInstance = fastify;
   
   // Upload a file
-  fastify.post('/api/file-storage/upload', async (request, reply) => {
+  fastify.post('/api/file-storage/upload', { preHandler: [authMiddleware, requirePermission('file-storage', 'create')] }, async (request, reply) => {
     const { filename, content, metadata = {} } = request.body;
     
-    if (!filename || !content) {
+    if (!isSafeName(filename) || typeof content !== 'string' || content.length === 0) {
       return reply.code(400).send({
         error: 'filename and content are required'
       });
@@ -34,11 +44,11 @@ export function registerRoutes(fastify) {
       
       // Save metadata
       const fileMetadata = {
+        ...metadata,
         filename,
         path: filePath,
         size: content.length,
-        uploadedAt: new Date().toISOString(),
-        ...metadata
+        uploadedAt: new Date().toISOString()
       };
       
       await storage.set(`file:${filename}`, fileMetadata);
@@ -56,8 +66,11 @@ export function registerRoutes(fastify) {
   });
   
   // Download a file
-  fastify.get('/api/file-storage/:filename', async (request, reply) => {
+  fastify.get('/api/file-storage/:filename', { preHandler: [authMiddleware, requirePermission('file-storage', 'get')] }, async (request, reply) => {
     const { filename } = request.params;
+    if (!isSafeName(filename)) {
+      return reply.code(400).send({ error: 'Invalid filename' });
+    }
     
     try {
       const metadata = await storage.get(`file:${filename}`);
@@ -91,7 +104,7 @@ export function registerRoutes(fastify) {
   });
   
   // Get file metadata
-  fastify.get('/api/file-storage/:filename/metadata', async (request, reply) => {
+  fastify.get('/api/file-storage/:filename/metadata', { preHandler: [authMiddleware, requirePermission('file-storage', 'get')] }, async (request, reply) => {
     const { filename } = request.params;
     
     try {
@@ -112,7 +125,7 @@ export function registerRoutes(fastify) {
   });
   
   // Delete a file
-  fastify.delete('/api/file-storage/:filename', async (request, reply) => {
+  fastify.delete('/api/file-storage/:filename', { preHandler: [authMiddleware, requirePermission('file-storage', 'delete')] }, async (request, reply) => {
     const { filename } = request.params;
     
     try {
@@ -145,7 +158,7 @@ export function registerRoutes(fastify) {
   });
   
   // List all files
-  fastify.get('/api/file-storage', async (request, reply) => {
+  fastify.get('/api/file-storage', { preHandler: [authMiddleware, requirePermission('file-storage', 'get')] }, async (request, reply) => {
     try {
       // Simplified - would need to scan storage in production
       return { files: [], message: 'File listing not fully implemented' };
@@ -158,10 +171,10 @@ export function registerRoutes(fastify) {
 
   // Bucket management endpoints (S3-like)
   // Create bucket
-  fastify.post('/api/file-storage/buckets', async (request, reply) => {
+  fastify.post('/api/file-storage/buckets', { preHandler: [authMiddleware, requirePermission('file-storage', 'create')] }, async (request, reply) => {
     const { name } = request.body;
     
-    if (!name) {
+    if (!isSafeName(name)) {
       return reply.code(400).send({
         error: 'name is required'
       });
@@ -211,7 +224,7 @@ export function registerRoutes(fastify) {
   });
 
   // List buckets
-  fastify.get('/api/file-storage/buckets', async (request, reply) => {
+  fastify.get('/api/file-storage/buckets', { preHandler: [authMiddleware, requirePermission('file-storage', 'get')] }, async (request, reply) => {
     try {
       // Store bucket list separately for easy retrieval
       const bucketListKey = 'bucket-list';
@@ -236,11 +249,11 @@ export function registerRoutes(fastify) {
   });
 
   // Upload file to bucket
-  fastify.post('/api/file-storage/buckets/:bucketName/files', async (request, reply) => {
+  fastify.post('/api/file-storage/buckets/:bucketName/files', { preHandler: [authMiddleware, requirePermission('file-storage', 'create')] }, async (request, reply) => {
     const { bucketName } = request.params;
     const { fileName, content } = request.body;
     
-    if (!fileName || !content) {
+    if (!isSafeName(bucketName) || !isSafeName(fileName) || typeof content !== 'string' || content.length === 0) {
       return reply.code(400).send({
         error: 'fileName and content are required'
       });
@@ -256,7 +269,8 @@ export function registerRoutes(fastify) {
         });
       }
       
-      const filePath = join(bucket.path, fileName);
+      const bucketPath = join(filesBasePath, 'buckets', bucketName);
+      const filePath = join(bucketPath, fileName);
       const fileContent = Buffer.from(content, 'base64');
       
       await writeFile(filePath, fileContent);
@@ -287,8 +301,11 @@ export function registerRoutes(fastify) {
   });
 
   // Download file from bucket
-  fastify.get('/api/file-storage/buckets/:bucketName/files/:fileName', async (request, reply) => {
+  fastify.get('/api/file-storage/buckets/:bucketName/files/:fileName', { preHandler: [authMiddleware, requirePermission('file-storage', 'get')] }, async (request, reply) => {
     const { bucketName, fileName } = request.params;
+    if (!isSafeName(bucketName) || !isSafeName(fileName)) {
+      return reply.code(400).send({ error: 'Invalid bucket or filename' });
+    }
     
     try {
       const bucketKey = `bucket:${bucketName}`;
@@ -309,7 +326,8 @@ export function registerRoutes(fastify) {
         });
       }
       
-      const filePath = join(bucket.path, fileName);
+      const bucketPath = join(filesBasePath, 'buckets', bucketName);
+      const filePath = join(bucketPath, fileName);
       if (!existsSync(filePath)) {
         return reply.code(404).send({
           error: 'File content not found'
@@ -339,9 +357,12 @@ export async function start() {
   console.log('🚀 Starting File Storage service...');
   
   // Initialize storage
-  storage = createStorage('sqlite', {
-    dbPath: './data/file-storage.db'
-  });
+  const storageManager = getStorageManager();
+  storage = {
+    get: storageManager.get.bind(storageManager),
+    set: storageManager.put.bind(storageManager),
+    delete: storageManager.delete.bind(storageManager)
+  };
   
   // Initialize files directory
   filesBasePath = join(__dirname, '../../../data/files');
@@ -368,10 +389,6 @@ export async function start() {
  */
 export async function stop(instance) {
   console.log('🛑 Stopping File Storage service...');
-  
-  if (storage && storage.adapter && storage.adapter.close) {
-    storage.adapter.close();
-  }
   
   storage = null;
   fastifyInstance = null;
