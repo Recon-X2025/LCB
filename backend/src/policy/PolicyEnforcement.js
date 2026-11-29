@@ -5,47 +5,44 @@
 import { getPolicyEngine } from './PolicyEngine.js';
 
 /**
- * Policy enforcement middleware for API calls
+ * Policy enforcement middleware for API calls.
+ *
+ * Policy infrastructure errors are propagated to the authentication
+ * middleware, which returns 503. Requests must not be allowed through when
+ * an access decision cannot be made.
  */
 export async function enforceAPIPolicy(request, reply) {
-  try {
-    const { getPolicyEngine } = await import('./PolicyEngine.js');
-    const policyEngine = getPolicyEngine();
-    await policyEngine.initialize();
+  const policyEngine = getPolicyEngine();
+  await policyEngine.initialize();
 
-    const tenant = request.user?.tenant || 'default';
-    const action = `${request.method.toLowerCase()}:${request.url.split('?')[0]}`;
-    const resource = {
-      type: 'api',
-      path: request.url,
-      method: request.method
-    };
+  const tenant = request.user?.tenant || 'default';
+  const action = `${request.method.toLowerCase()}:${request.url.split('?')[0]}`;
+  const resource = {
+    type: 'api',
+    path: request.url,
+    method: request.method
+  };
 
-    const context = {
-      user: request.user,
-      request: {
-        headers: request.headers,
-        query: request.query,
-        body: request.body
-      }
-    };
-
-    const result = await policyEngine.checkAccess(tenant, action, resource, context);
-
-    if (!result.allowed) {
-      return reply.code(403).send({
-        error: 'Access denied by policy',
-        reason: result.reason,
-        policy: result.policy
-      });
+  const context = {
+    user: request.user,
+    request: {
+      headers: request.headers,
+      query: request.query,
+      body: request.body
     }
+  };
 
-    // Attach policy result to request for logging
-    request.policyResult = result;
-  } catch (err) {
-    // If policy check fails, allow by default (fail open)
-    console.warn('Policy enforcement error:', err.message);
+  const result = await policyEngine.checkAccess(tenant, action, resource, context);
+
+  if (!result.allowed) {
+    return reply.code(403).send({
+      error: 'Access denied by policy',
+      reason: result.reason,
+      policy: result.policy
+    });
   }
+
+  request.policyResult = result;
 }
 
 /**
@@ -67,7 +64,7 @@ export async function enforceStoragePolicy(tenant, action, resource, context = {
     if (err.message.includes('denied by policy')) {
       throw err;
     }
-    // Fail open on policy errors
+    // Storage policy behavior is kept unchanged pending a dedicated migration.
     console.warn('Storage policy enforcement error:', err.message);
     return { allowed: true, reason: 'policy-error' };
   }
@@ -98,7 +95,6 @@ export async function enforceFunctionPolicy(tenant, functionId, context = {}) {
     if (err.message.includes('denied by policy')) {
       throw err;
     }
-    // Fail open on policy errors
     console.warn('Function policy enforcement error:', err.message);
     return { allowed: true, reason: 'policy-error' };
   }
@@ -128,9 +124,7 @@ export async function enforcePluginPolicy(tenant, pluginId, action, context = {}
     if (err.message.includes('denied by policy')) {
       throw err;
     }
-    // Fail open on policy errors
     console.warn('Plugin policy enforcement error:', err.message);
     return { allowed: true, reason: 'policy-error' };
   }
 }
-
