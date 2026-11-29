@@ -4,11 +4,8 @@ import cookie from '@fastify/cookie';
 import { readFile } from 'fs/promises';
 import { existsSync } from 'fs';
 import { loadServices, registerServiceRoutes } from './core/service-loader.js';
-import { loadFunctions, setServiceRegistry } from './core/function-engine.js';
 import { getStorageManager } from './core/storage/StorageManager.js';
 import { initializeCluster, getClusterManager } from './cluster/ClusterManager.js';
-import { initializePluginRegistry } from './plugins/PluginRegistry.js';
-import { registerPluginRoutes } from './plugins/PluginRoutes.js';
 import { initializeIdentityStore } from './auth/IdentityStore.js';
 import { registerRoutes } from './api/routes.js';
 
@@ -119,7 +116,6 @@ try {
 }
 
 // Register service-specific routes
-// Register service-specific routes
 registerServiceRoutes(fastify);
 
 // Initialize container runtime for Internal V1 application lifecycle management.
@@ -131,40 +127,6 @@ try {
   console.log('✓ Container runtime initialized');
 } catch (err) {
   console.warn('Container runtime initialization skipped:', err.message);
-}
-
-// Initialize backup and snapshot system
-// Initialize package manager
-try {
-  const { getPackageInstaller } = await import('./packages/packageInstaller.js');
-  const packageInstaller = getPackageInstaller();
-  await packageInstaller.initialize();
-  console.log('✓ Package manager initialized');
-} catch (err) {
-  console.warn('Failed to initialize package manager:', err.message);
-}
-
-// Initialize billing engine
-try {
-  const { getBillingAggregator } = await import('./billing/billingAggregator.js');
-  const billingAggregator = getBillingAggregator();
-  await billingAggregator.initialize();
-  console.log('✓ Billing engine initialized');
-} catch (err) {
-  console.warn('Failed to initialize billing engine:', err.message);
-}
-
-// Initialize automation engine
-try {
-  const { getAutomationEngine } = await import('./automation/automationEngine.js');
-  const { getAutomationScheduler } = await import('./automation/automationScheduler.js');
-  const automationEngine = getAutomationEngine();
-  const automationScheduler = getAutomationScheduler();
-  await automationEngine.initialize();
-  await automationScheduler.initialize();
-  console.log('✓ Automation engine initialized');
-} catch (err) {
-  console.warn('Failed to initialize automation engine:', err.message);
 }
 
 // Initialize snapshot system
@@ -193,23 +155,6 @@ try {
   console.warn('Failed to initialize audit logger:', err.message);
 }
 
-// Initialize policy engine and compliance
-try {
-  const { getPolicyEngine } = await import('./compliance/PolicyEngine.js');
-  const { getRetentionJob } = await import('./compliance/RetentionJob.js');
-  const policyEngine = getPolicyEngine();
-  const retentionJob = getRetentionJob();
-  await policyEngine.initialize();
-  await retentionJob.initialize();
-  
-  // Schedule retention job (daily)
-  retentionJob.schedule(24 * 60 * 60 * 1000);
-  
-  console.log('✓ Policy engine and compliance initialized');
-} catch (err) {
-  console.warn('Failed to initialize policy engine:', err.message);
-}
-
 // Initialize storage snapshot manager
 try {
   const { getSnapshotManager } = await import('./core/storage/SnapshotManager.js');
@@ -233,51 +178,23 @@ try {
   console.warn('Failed to initialize observability:', err.message);
 }
 
-// Initialize backup and replication
+// Initialize backup manager for Internal V1 recovery workflows.
 try {
   const { getBackupManager } = await import('./backup/BackupManager.js');
-  const { getReplicationQueue } = await import('./replication/ReplicationQueue.js');
   const backupManager = getBackupManager();
-  const replicationQueue = getReplicationQueue();
   await backupManager.initialize();
-  await replicationQueue.initialize();
-  console.log('✓ Backup and replication initialized');
+  console.log('✓ Backup manager initialized');
 } catch (err) {
-  console.warn('Failed to initialize backup and replication:', err.message);
+  console.warn('Backup manager initialization skipped:', err.message);
 }
 
-// Initialize immutable audit log
-try {
-  const { getImmutableLog } = await import('./audit/ImmutableLog.js');
-  const immutableLog = getImmutableLog();
-  await immutableLog.initialize();
-  console.log('✓ Immutable audit log initialized');
-} catch (err) {
-  console.warn('Failed to initialize immutable audit log:', err.message);
-}
-
-// Initialize performance optimizations
+// Initialize asynchronous filesystem support used by storage services.
 try {
   const { getAsyncFileSystem } = await import('./core/fs/AsyncFileSystem.js');
-  const asyncFS = getAsyncFileSystem();
+  getAsyncFileSystem();
   console.log('✓ Async file system initialized');
-  
-  const { getCryptoWorker } = await import('./core/workers/index.js');
-  const cryptoWorker = getCryptoWorker();
-  await cryptoWorker.initialize();
-  console.log('✓ Crypto worker pool initialized');
 } catch (err) {
-  console.warn('Failed to initialize performance optimizations:', err.message);
-}
-
-// Initialize License Manager
-try {
-  const { getLicenseManager } = await import('./licensing/LicenseManager.js');
-  const licenseManager = getLicenseManager();
-  await licenseManager.initialize();
-  console.log('✓ License Manager initialized');
-} catch (err) {
-  console.warn('Failed to initialize License Manager:', err.message);
+  console.warn('Async file system initialization skipped:', err.message);
 }
 
 // Initialize monitoring
