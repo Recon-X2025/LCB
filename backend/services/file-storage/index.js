@@ -20,7 +20,10 @@ function isSafeName(value) {
     value !== '..' &&
     !value.includes('/') &&
     !value.includes('\\') &&
-    !value.includes('\0');
+    !value.includes('\0') &&
+    !/[<>:"|?*\x00-\x1F]/.test(value) &&
+    !value.endsWith('.') &&
+    !value.endsWith(' ');
 }
 
 /**
