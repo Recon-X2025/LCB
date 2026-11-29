@@ -35,11 +35,30 @@ export class LocalKVEngine extends IStorageEngine {
     console.log(`✓ LocalKVEngine initialized at: ${this.basePath}`);
   }
 
+  encodeKey(key) {
+    if (typeof key !== 'string' || key.length === 0) {
+      throw new TypeError('Storage key must be a non-empty string');
+    }
+    // Keep existing safe-key paths stable. Encode all other keys reversibly so
+    // distinct keys such as "tenant/a" and "tenant_a" cannot collide.
+    return /^[a-zA-Z0-9._-]+$/.test(key)
+      ? key
+      : `~b64~${Buffer.from(key, 'utf-8').toString('base64url')}`;
+  }
+
+  decodeKey(fileKey) {
+    if (!fileKey.startsWith('~b64~')) return fileKey;
+    try {
+      return Buffer.from(fileKey.slice(5), 'base64url').toString('utf-8');
+    } catch {
+      return null;
+    }
+  }
+
   getFilePath(key) {
-    // Sanitize key for filesystem
-    const sanitizedKey = key.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const encodedKey = this.encodeKey(key);
     const extension = this.binaryMode ? '.bin' : '.json';
-    return join(this.basePath, `${sanitizedKey}${extension}`);
+    return join(this.basePath, `${encodedKey}${extension}`);
   }
 
   async put(key, value) {
@@ -85,7 +104,7 @@ export class LocalKVEngine extends IStorageEngine {
 
   async get(key) {
     const filePath = this.getFilePath(key);
-    
+
     if (!existsSync(filePath)) {
       return null;
     }
@@ -144,10 +163,8 @@ export class LocalKVEngine extends IStorageEngine {
       
       this.keysCache = files
         .filter(file => file.endsWith(extension))
-        .map(file => {
-          // Reverse sanitization (approximate)
-          return file.slice(0, -extension.length);
-        });
+        .map(file => this.decodeKey(file.slice(0, -extension.length)))
+        .filter(key => key !== null);
     } catch (err) {
       console.error('Error refreshing keys cache:', err);
       this.keysCache = [];
