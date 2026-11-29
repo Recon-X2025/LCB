@@ -1,293 +1,267 @@
 /**
- * Backup Manager
- * Phase 65: Data Backup & Disaster Recovery
+ * Internal V1 backup manager.
+ *
+ * Backups include the shared StorageManager namespace and file-storage content.
+ * Replication and scheduled backup execution are intentionally deferred.
  */
-
 import { EventEmitter } from 'events';
+import { randomBytes } from 'crypto';
+import { cp, mkdir, rename, rm, stat, readdir } from 'fs/promises';
+import { existsSync } from 'fs';
+import { dirname, join, resolve } from 'path';
+import { fileURLToPath } from 'url';
 import { getStorageManager } from '../core/storage/StorageManager.js';
-import { getSnapshotManager } from '../sync/snapshotManager.js';
+import { getSnapshotManager } from '../core/storage/SnapshotManager.js';
 
-/**
- * Backup Manager
- * Automated backups, point-in-time recovery, cross-region replication
- */
+const moduleDir = dirname(fileURLToPath(import.meta.url));
+const DEFAULT_FILES_PATH = resolve(moduleDir, '../../../data/files');
+const SNAPSHOT_ID_PATTERN = /^snapshot-\d+-[a-f0-9]{8}$/;
+const PRESERVED_PREFIXES = ['backup:'];
+
+async function directorySize(directory) {
+  if (!existsSync(directory)) return 0;
+
+  let total = 0;
+  const entries = await readdir(directory, { withFileTypes: true });
+  for (const entry of entries) {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) {
+      total += await directorySize(path);
+    } else if (entry.isFile()) {
+      total += (await stat(path)).size;
+    }
+  }
+  return total;
+}
+
+async function replaceDirectory(source, target) {
+  const parent = dirname(target);
+  const suffix = `${process.pid}-${Date.now()}-${randomBytes(3).toString('hex')}`;
+  const staged = `${target}.restore-${suffix}`;
+  const previous = `${target}.previous-${suffix}`;
+  let movedPrevious = false;
+
+  await mkdir(parent, { recursive: true });
+  await rm(staged, { recursive: true, force: true });
+  await cp(source, staged, { recursive: true, force: true });
+
+  try {
+    if (existsSync(target)) {
+      await rename(target, previous);
+      movedPrevious = true;
+    }
+    await rename(staged, target);
+    if (movedPrevious) {
+      await rm(previous, { recursive: true, force: true });
+    }
+  } catch (err) {
+    if (movedPrevious && !existsSync(target) && existsSync(previous)) {
+      await rename(previous, target);
+    }
+    await rm(staged, { recursive: true, force: true });
+    throw err;
+  }
+}
+
 export class BackupManager extends EventEmitter {
-  constructor() {
+  constructor({
+    storageManager = getStorageManager(),
+    snapshotManager = getSnapshotManager(),
+    filesPath = DEFAULT_FILES_PATH
+  } = {}) {
     super();
-    this.storageManager = null;
-    this.snapshotManager = null;
-    this.backups = new Map(); // backupId -> backup
-    this.schedules = new Map(); // scheduleId -> schedule
-    this.replicationEnabled = false;
-    this.replicationRegions = [];
+    this.storageManager = storageManager;
+    this.snapshotManager = snapshotManager;
+    this.filesPath = filesPath;
+    this.backups = new Map();
+    this.initialized = false;
   }
-  
+
   async initialize() {
-    this.storageManager = getStorageManager();
+    if (this.initialized) return;
+
     await this.storageManager.initialize();
-    
-    try {
-      this.snapshotManager = getSnapshotManager();
-    } catch (err) {
-      console.warn('Snapshot manager not available:', err.message);
-    }
-    
-    // Load backups and schedules
+    await this.snapshotManager.initialize();
     await this.loadBackups();
-    await this.loadSchedules();
-    
-    console.log('✓ Backup Manager initialized');
+    this.initialized = true;
+    console.log('✓ Backup manager initialized');
   }
-  
-  /**
-   * Load backups from storage
-   */
+
   async loadBackups() {
-    try {
-      const backupKeys = await this.storageManager.list('backup:');
-      for (const key of backupKeys) {
-        const backup = await this.storageManager.get(key);
-        if (backup) {
-          this.backups.set(backup.id, backup);
-        }
+    const backupKeys = await this.storageManager.list('backup:');
+    for (const key of backupKeys) {
+      const backup = await this.storageManager.get(key);
+      if (backup?.id) {
+        this.backups.set(backup.id, backup);
       }
-    } catch (err) {
-      console.warn('Failed to load backups:', err.message);
     }
   }
-  
-  /**
-   * Load schedules from storage
-   */
-  async loadSchedules() {
-    try {
-      const scheduleKeys = await this.storageManager.list('backup-schedule:');
-      for (const key of scheduleKeys) {
-        const schedule = await this.storageManager.get(key);
-        if (schedule) {
-          this.schedules.set(schedule.id, schedule);
-        }
-      }
-    } catch (err) {
-      console.warn('Failed to load schedules:', err.message);
-    }
-  }
-  
-  /**
-   * Create backup
-   */
+
   async createBackup(options = {}) {
     const {
       name,
       description = '',
-      type = 'full', // full, incremental
-      retention = 30 // days
+      type = 'full'
     } = options;
-    
+
+    if (type !== 'full') {
+      throw new Error('Only full backups are supported in Internal V1');
+    }
+
     const backup = {
-      id: `backup-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      id: `backup-${Date.now()}-${randomBytes(4).toString('hex')}`,
       name: name || `Backup ${new Date().toISOString()}`,
       description,
-      type,
-      retention,
+      type: 'full',
       status: 'creating',
       createdAt: new Date().toISOString(),
       completedAt: null,
       size: 0,
-      location: null
+      location: null,
+      snapshotId: null,
+      filesIncluded: false
     };
-    
+
     this.backups.set(backup.id, backup);
     await this.storageManager.put(`backup:${backup.id}`, backup);
-    
-    // Perform backup
+
     try {
-      if (this.snapshotManager) {
-        const snapshot = await this.snapshotManager.createSnapshot({
-          name: backup.name,
-          description: backup.description
-        });
-        
-        backup.status = 'completed';
-        backup.completedAt = new Date().toISOString();
-        backup.size = snapshot.size || 0;
-        backup.location = snapshot.path || snapshot.id;
-        backup.snapshotId = snapshot.id;
-      } else {
-        // Fallback: simple backup
-        backup.status = 'completed';
-        backup.completedAt = new Date().toISOString();
+      const snapshot = await this.snapshotManager.createSnapshot('', {
+        name: backup.name,
+        description: backup.description,
+        excludePrefixes: PRESERVED_PREFIXES
+      });
+      if (!snapshot?.id || !SNAPSHOT_ID_PATTERN.test(snapshot.id)) {
+        throw new Error('Snapshot manager returned an invalid snapshot identifier');
       }
-      
+
+      const snapshotDirectory = resolve(this.snapshotManager.snapshotsPath, snapshot.id);
+      if (existsSync(this.filesPath)) {
+        await cp(this.filesPath, join(snapshotDirectory, 'files'), {
+          recursive: true,
+          force: true
+        });
+        backup.filesIncluded = true;
+      }
+
+      backup.snapshotId = snapshot.id;
+      backup.location = snapshot.id;
+      backup.size = await directorySize(snapshotDirectory);
+      backup.status = 'completed';
+      backup.completedAt = new Date().toISOString();
+
       await this.storageManager.put(`backup:${backup.id}`, backup);
-      
       this.emit('backup:created', backup);
-      
       return backup;
     } catch (err) {
       backup.status = 'failed';
       backup.error = err.message;
       await this.storageManager.put(`backup:${backup.id}`, backup);
-      
+      if (backup.snapshotId && this.snapshotManager.deleteSnapshot) {
+        await this.snapshotManager.deleteSnapshot(backup.snapshotId).catch(() => {});
+      }
       throw err;
     }
   }
-  
-  /**
-   * Restore from backup
-   */
+
   async restoreBackup(backupId, options = {}) {
-    const backup = this.backups.get(backupId);
+    const backup = this.backups.get(backupId) || await this.storageManager.get(`backup:${backupId}`);
     if (!backup) {
       throw new Error(`Backup ${backupId} not found`);
     }
-    
-    if (backup.status !== 'completed') {
-      throw new Error(`Backup ${backupId} is not completed`);
+    if (backup.status !== 'completed' || !SNAPSHOT_ID_PATTERN.test(backup.snapshotId || '')) {
+      throw new Error(`Backup ${backupId} is not a valid completed backup`);
     }
-    
-    try {
-      if (backup.snapshotId && this.snapshotManager) {
-        await this.snapshotManager.restoreSnapshot(backup.snapshotId, options);
-      }
-      
-      this.emit('backup:restored', { backupId, backup });
-      
-      return {
-        success: true,
-        message: `Backup ${backupId} restored successfully`
-      };
-    } catch (err) {
-      throw new Error(`Failed to restore backup: ${err.message}`);
-    }
-  }
-  
-  /**
-   * Create backup schedule
-   */
-  async createSchedule(scheduleSpec) {
-    const {
-      name,
-      frequency, // daily, weekly, monthly
-      time,
-      retention = 30,
-      enabled = true
-    } = scheduleSpec;
-    
-    const schedule = {
-      id: `schedule-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-      name,
-      frequency,
-      time,
-      retention,
-      enabled,
-      lastRun: null,
-      nextRun: this.calculateNextRun(frequency, time),
-      createdAt: new Date().toISOString()
-    };
-    
-    this.schedules.set(schedule.id, schedule);
-    await this.storageManager.put(`backup-schedule:${schedule.id}`, schedule);
-    
-    this.emit('schedule:created', schedule);
-    
-    return schedule;
-  }
-  
-  /**
-   * Calculate next run time
-   */
-  calculateNextRun(frequency, time) {
-    const now = new Date();
-    const next = new Date(now);
-    
-    if (frequency === 'daily') {
-      const [hours, minutes] = (time || '02:00').split(':').map(Number);
-      next.setHours(hours, minutes, 0, 0);
-      if (next <= now) {
-        next.setDate(next.getDate() + 1);
-      }
-    } else if (frequency === 'weekly') {
-      next.setDate(next.getDate() + 7);
-    } else if (frequency === 'monthly') {
-      next.setMonth(next.getMonth() + 1);
-    }
-    
-    return next.toISOString();
-  }
-  
-  /**
-   * Enable cross-region replication
-   */
-  async enableReplication(regions) {
-    this.replicationEnabled = true;
-    this.replicationRegions = regions || [];
-    
-    await this.storageManager.put('backup:replication', {
-      enabled: true,
-      regions: this.replicationRegions,
-      updatedAt: new Date().toISOString()
+
+    const snapshotDirectory = resolve(this.snapshotManager.snapshotsPath, backup.snapshotId);
+    const filesSnapshotPath = join(snapshotDirectory, 'files');
+    const startedAt = Date.now();
+
+    const storageRestore = await this.snapshotManager.restoreSnapshot(backup.snapshotId, {
+      overwrite: options.overwrite !== false,
+      replaceNamespace: options.replaceNamespace !== false,
+      excludePrefixes: PRESERVED_PREFIXES
     });
-    
-    this.emit('replication:enabled', { regions: this.replicationRegions });
-    
-    return {
+
+    if (storageRestore.errors > 0) {
+      return {
+        success: false,
+        message: 'Storage restore completed with errors',
+        storage: storageRestore,
+        filesRestored: false
+      };
+    }
+
+    let filesRestored = false;
+    if (backup.filesIncluded) {
+      if (!existsSync(filesSnapshotPath)) {
+        throw new Error('Backup is missing its file-storage payload');
+      }
+      await replaceDirectory(filesSnapshotPath, this.filesPath);
+      filesRestored = true;
+    }
+
+    const restoreDurationMs = Date.now() - startedAt;
+    backup.lastRestoredAt = new Date().toISOString();
+    backup.restoreDurationMs = restoreDurationMs;
+    await this.storageManager.put(`backup:${backup.id}`, backup);
+    this.backups.set(backup.id, backup);
+
+    const result = {
       success: true,
-      message: 'Cross-region replication enabled',
-      regions: this.replicationRegions
+      message: `Backup ${backupId} restored successfully`,
+      restoreDurationMs,
+      filesRestored,
+      storage: storageRestore
     };
+    this.emit('backup:restored', { backupId, backup, result });
+    return result;
   }
-  
-  /**
-   * Get backup list
-   */
+
   async listBackups(filters = {}) {
     let backups = Array.from(this.backups.values());
-    
     if (filters.status) {
-      backups = backups.filter(b => b.status === filters.status);
+      backups = backups.filter((backup) => backup.status === filters.status);
     }
-    
     if (filters.type) {
-      backups = backups.filter(b => b.type === filters.type);
+      backups = backups.filter((backup) => backup.type === filters.type);
     }
-    
     return backups.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   }
-  
-  /**
-   * Get recovery point objective (RPO)
-   */
+
   async getRPO() {
-    const recentBackups = await this.listBackups({ status: 'completed' });
-    if (recentBackups.length === 0) {
+    const completed = await this.listBackups({ status: 'completed' });
+    if (completed.length === 0) {
       return { rpo: null, message: 'No backups available' };
     }
-    
-    const latestBackup = recentBackups[0];
-    const rpoHours = (Date.now() - new Date(latestBackup.completedAt).getTime()) / (1000 * 60 * 60);
-    
+
+    const latest = completed[0];
+    const rpoHours = (Date.now() - new Date(latest.completedAt).getTime()) / (1000 * 60 * 60);
     return {
       rpo: rpoHours,
-      latestBackup: latestBackup.id,
-      latestBackupTime: latestBackup.completedAt
+      latestBackup: latest.id,
+      latestBackupTime: latest.completedAt
     };
   }
-  
-  /**
-   * Get recovery time objective (RTO)
-   */
+
   async getRTO() {
-    // Estimate RTO based on backup size and system performance
-    // In production, this would be based on actual restore times
+    const restored = Array.from(this.backups.values())
+      .filter((backup) => Number.isFinite(backup.restoreDurationMs))
+      .sort((a, b) => new Date(b.lastRestoredAt) - new Date(a.lastRestoredAt));
+
+    if (restored.length === 0) {
+      return { rto: null, measured: false, message: 'No restore duration has been measured yet' };
+    }
+
     return {
-      rto: 4, // hours
-      estimated: true
+      rto: restored[0].restoreDurationMs / (1000 * 60 * 60),
+      measured: true,
+      restoreDurationMs: restored[0].restoreDurationMs,
+      latestRestoreTime: restored[0].lastRestoredAt
     };
   }
 }
 
-// Singleton instance
 let backupManagerInstance = null;
 
 export function getBackupManager() {
