@@ -11,7 +11,7 @@ on:
     paths:
       - 'sdks/**'
       - 'examples/**'
-      - '.github/workflows/sdk-tests.yml'
+  workflow_dispatch:
 
 jobs:
   test-nodejs-sdk:
