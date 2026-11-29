@@ -21,20 +21,15 @@ LCB_CORS_ORIGINS=https://lcb.internal.example
 
 Development defaults allow only localhost origins. Do not use a wildcard with credentialed requests.
 
-## License keys
+## Licensing (deferred)
 
-Production does not generate license signing keys automatically.
+License issuance and validation are not initialized by the Internal V1 startup profile. Do not rely on license enforcement until that subsystem is separately reviewed and re-enabled.
 
-- `LCB_LICENSE_PUBLIC_KEY_PATH` points to the public key used to validate licenses.
-- `LCB_LICENSE_PRIVATE_KEY_PATH` points to the private key used to issue licenses.
-
-The private key must be provisioned through a secret manager or a protected mounted file outside the repository. A public key alone supports validation but not issuance. Local development may generate a local key pair under the ignored runtime data directory.
-
-Any previously committed private signing key must be considered compromised and replaced. Replace the corresponding public key and reissue affected licenses as required.
+Any previously committed private signing key must be considered compromised and replaced before licensing is used again. Replace the corresponding public key and reissue affected licenses as required.
 
 ## Runtime data
 
-The root `data/` and `backend/data/` directories contain runtime state, audit records, traces, databases and secrets. They are intentionally excluded from Git. Back them up using a private backup system; never commit their contents.
+The root `data/` and `backend/data/` directories contain runtime state, uploaded files, audit records, traces and databases. They are intentionally excluded from Git. Internal V1 local backups include shared storage data and the configured file-storage directory. Set `LCB_FILES_PATH` before startup if uploaded files should live outside the default root `data/files/` directory. Keep a separate off-host copy; scheduled backups and replication are deferred. Never commit runtime data.
 
 ## Local key-value storage migration
 
