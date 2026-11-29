@@ -59,7 +59,7 @@ export function registerRoutes(fastify) {
       const fileMetadata = {
         ...metadata,
         filename,
-        size: content.length,
+        size: Buffer.byteLength(content, 'utf-8'),
         uploadedAt: new Date().toISOString()
       };
       
