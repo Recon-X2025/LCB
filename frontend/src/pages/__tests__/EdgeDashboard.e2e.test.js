@@ -7,6 +7,7 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import EdgeDashboard from '../EdgeDashboard';
@@ -73,7 +74,7 @@ describe('Edge Dashboard E2E', () => {
       json: async () => mockMetrics
     });
 
-    render(<EdgeDashboard />);
+    render(React.createElement(EdgeDashboard));
 
     // Wait for dashboard to load
     await waitFor(() => {
@@ -117,7 +118,7 @@ describe('Edge Dashboard E2E', () => {
       json: async () => mockMetrics
     });
 
-    render(<EdgeDashboard />);
+    render(React.createElement(EdgeDashboard));
 
     await waitFor(() => {
       expect(screen.getByText(/Network Status/i)).toBeInTheDocument();
@@ -150,7 +151,7 @@ describe('Edge Dashboard E2E', () => {
       json: async () => mockMetrics
     });
 
-    render(<EdgeDashboard />);
+    render(React.createElement(EdgeDashboard));
 
     await waitFor(() => {
       expect(screen.getByText(/Telemetry/i)).toBeInTheDocument();
