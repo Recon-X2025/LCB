@@ -189,8 +189,12 @@ export class IdentityStore {
       user.external_id = external_id;
       user.provider = provider;
       user.last_login = new Date().toISOString();
-      if (email) user.email = email;
-      if (name) user.name = name;
+      if (email) {
+        user.email = email;
+      }
+      if (name) {
+        user.name = name;
+      }
       await this.saveUsers();
     } else {
       // Create new user
