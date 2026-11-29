@@ -38,6 +38,8 @@ export class IdentityStore {
         role: ROLES.ADMIN,
         tenant: 'default'
       });
+      delete process.env.LCB_BOOTSTRAP_ADMIN_USERNAME;
+      delete process.env.LCB_BOOTSTRAP_ADMIN_PASSWORD;
       console.info('Initial administrator bootstrapped from environment credentials');
     }
 
