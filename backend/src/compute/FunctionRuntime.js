@@ -38,6 +38,7 @@ export class FunctionRuntime extends EventEmitter {
    */
   async createFunction(functionId, config) {
     this.validateFunctionId(functionId);
+    this.assertExecutionEnabled();
     const {
       language = 'javascript',
       code,
