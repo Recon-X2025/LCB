@@ -294,14 +294,14 @@ export class FunctionRuntime extends EventEmitter {
         
         if (result && typeof result.then === 'function') {
           result.then(r => {
-            console.log(JSON.stringify({ success: true, result: r }));
+            process.stdout.write(JSON.stringify({ success: true, result: r }) + '\n');
             process.exit(0);
           }).catch(err => {
             console.error(JSON.stringify({ success: false, error: err.message }));
             process.exit(1);
           });
         } else {
-          console.log(JSON.stringify({ success: true, result }));
+          process.stdout.write(JSON.stringify({ success: true, result }) + '\n');
           process.exit(0);
         }
       `;
