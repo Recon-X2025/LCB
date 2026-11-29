@@ -23,6 +23,24 @@ export class IStorageEngine {
   }
 
   /**
+   * Write multiple key-value pairs.
+   * @param {{key: string, value: *}[]} items
+   * @returns {Promise<boolean>}
+   */
+  async batchPut(items) {
+    throw new Error('batchPut() must be implemented by storage engine');
+  }
+
+  /**
+   * Delete multiple keys.
+   * @param {string[]} keys
+   * @returns {Promise<boolean>}
+   */
+  async batchDelete(keys) {
+    throw new Error('batchDelete() must be implemented by storage engine');
+  }
+
+  /**
    * Get a value by key
    * @param {string} key - Storage key
    * @returns {Promise<*>} - Returns null if key doesn't exist
