@@ -11,9 +11,10 @@ import { getStorageManager } from '../core/storage/StorageManager.js';
 
 export class LicenseManager {
   constructor() {
-    this.licensePath = './data/license.json';
-    this.publicKeyPath = './data/license-public.pem';
-    this.privateKeyPath = './data/license-private.pem';
+    this.licensePath = process.env.LCB_LICENSE_PATH || './data/license.json';
+    this.publicKeyPath = process.env.LCB_LICENSE_PUBLIC_KEY_PATH || './data/license-public.pem';
+    this.privateKeyPath = process.env.LCB_LICENSE_PRIVATE_KEY_PATH || './data/license-private.pem';
+    this.canSign = false;
     this.licenseServerUrl = process.env.LICENSE_SERVER_URL || 'https://license.localcloud.io';
     this.storageManager = null;
   }
@@ -38,8 +39,31 @@ export class LicenseManager {
    * Generate or load RSA key pair for license signing
    */
   async ensureKeyPair() {
-    if (existsSync(this.privateKeyPath) && existsSync(this.publicKeyPath)) {
-      return; // Key pair already exists
+    const hasPrivateKey = existsSync(this.privateKeyPath);
+    const hasPublicKey = existsSync(this.publicKeyPath);
+
+    if (hasPrivateKey && hasPublicKey) {
+      this.canSign = true;
+      return;
+    }
+
+    if (hasPrivateKey && !hasPublicKey) {
+      const privateKey = await readFile(this.privateKeyPath, 'utf-8');
+      const publicKey = crypto.createPublicKey(privateKey).export({
+        type: 'spki',
+        format: 'pem'
+      });
+      await writeFile(this.publicKeyPath, publicKey, { encoding: 'utf-8', flag: 'wx' });
+      this.canSign = true;
+      return;
+    }
+
+    // Production must never generate a new signing identity implicitly.
+    // A public-only key is sufficient for validation but cannot issue licenses.
+    if (process.env.NODE_ENV === 'production') {
+      this.canSign = false;
+      if (hasPublicKey) return;
+      throw new Error('Provision LCB_LICENSE_PUBLIC_KEY_PATH; also provide LCB_LICENSE_PRIVATE_KEY_PATH to issue licenses.');
     }
 
     const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', {
@@ -56,8 +80,8 @@ export class LicenseManager {
 
     await writeFile(this.publicKeyPath, publicKey, 'utf-8');
     await writeFile(this.privateKeyPath, privateKey, 'utf-8');
-    
-    console.log('✓ License key pair generated');
+    this.canSign = true;
+    console.info('Local development license key pair generated');
   }
 
   /**
@@ -66,6 +90,10 @@ export class LicenseManager {
    * @returns {string} - Signed license key
    */
   async generateLicense(licenseData) {
+    if (!this.canSign || !existsSync(this.privateKeyPath)) {
+      throw new Error('License issuance is disabled; provision LCB_LICENSE_PRIVATE_KEY_PATH.');
+    }
+
     const license = {
       id: crypto.randomBytes(16).toString('hex'),
       customer: licenseData.customer || 'Unknown',
