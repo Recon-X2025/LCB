@@ -157,6 +157,10 @@ export class LocalSQLiteEngine extends IStorageEngine {
   }
 
   async close() {
+    if (this.connectionPool) {
+      this.connectionPool.close();
+      this.connectionPool = null;
+    }
     if (this.db) {
       this.db.close();
       this.db = null;
