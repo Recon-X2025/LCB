@@ -1,7 +1,7 @@
 import { getStorageManager } from '../../src/core/storage/StorageManager.js';
 import { authMiddleware, requirePermission } from '../../src/auth/AuthMiddleware.js';
 import { writeFile, readFile, mkdir, unlink } from 'fs/promises';
-import { join, dirname } from 'path';
+import { join, dirname, resolve } from 'path';
 import { existsSync } from 'fs';
 import { fileURLToPath } from 'url';
 
