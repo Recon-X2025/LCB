@@ -5,7 +5,6 @@ import { readFile } from 'fs/promises';
 import { existsSync } from 'fs';
 import { loadServices, registerServiceRoutes } from './core/service-loader.js';
 import { getStorageManager } from './core/storage/StorageManager.js';
-import { initializeCluster, getClusterManager } from './cluster/ClusterManager.js';
 import { initializeIdentityStore } from './auth/IdentityStore.js';
 import { registerRoutes } from './api/routes.js';
 
@@ -55,9 +54,11 @@ if (cookieSecret && cookieSecret.length < 32) {
 await fastify.register(cookie, cookieSecret ? { secret: cookieSecret } : {});
 
 // Initialize cluster if enabled
-let clusterManager = null;
+let getClusterManager = null;
 if (config.cluster?.enabled) {
-  clusterManager = await initializeCluster({
+  const clusterModule = await import('./cluster/ClusterManager.js');
+  getClusterManager = clusterModule.getClusterManager;
+  await clusterModule.initializeCluster({
     nodeId: config.cluster.nodeId,
     port: 3001,
     clusterPort: config.cluster.clusterPort || 8889,
