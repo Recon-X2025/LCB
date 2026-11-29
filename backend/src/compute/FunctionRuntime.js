@@ -14,6 +14,9 @@ export class FunctionRuntime extends EventEmitter {
   constructor(config = {}) {
     super();
     this.functionsPath = config.functionsPath || './functions';
+    // Arbitrary function execution is intentionally disabled in Internal V1.
+    // It must remain opt-in until a real OS/container isolation boundary exists.
+    this.executionEnabled = config.executionEnabled === true && process.env.LCB_ENABLE_FUNCTION_RUNTIME === 'true';
     this.sandboxPath = config.sandboxPath || './data/sandbox';
     this.maxConcurrent = config.maxConcurrent || 10;
     this.activeExecutions = new Map();
@@ -34,6 +37,7 @@ export class FunctionRuntime extends EventEmitter {
    * Create a new function
    */
   async createFunction(functionId, config) {
+    this.validateFunctionId(functionId);
     const {
       language = 'javascript',
       code,
@@ -90,6 +94,20 @@ export class FunctionRuntime extends EventEmitter {
     return functionConfig;
   }
 
+  assertExecutionEnabled() {
+    if (!this.executionEnabled) {
+      const error = new Error('Function execution is disabled in Internal V1 until an isolated runtime is available.');
+      error.code = 'FUNCTION_RUNTIME_DISABLED';
+      throw error;
+    }
+  }
+
+  validateFunctionId(functionId) {
+    if (typeof functionId !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(functionId)) {
+      throw new Error('Invalid function ID. Use 1-128 letters, numbers, dots, underscores or hyphens.');
+    }
+  }
+
   /**
    * Get file extension for language
    */
@@ -126,17 +144,13 @@ export class FunctionRuntime extends EventEmitter {
    * Execute function in sandboxed subprocess
    */
   async executeFunction(functionId, params = {}, context = {}) {
-    // Policy enforcement for function execution
-    try {
-      const tenant = context.tenant || 'default';
-      const { enforceFunctionPolicy } = await import('../policy/PolicyEnforcement.js');
-      await enforceFunctionPolicy(tenant, functionId, context);
-    } catch (err) {
-      if (err.message.includes('denied by policy')) {
-        throw err;
-      }
-      // Fail open on policy errors
-    }
+    this.assertExecutionEnabled();
+    this.validateFunctionId(functionId);
+
+    // Fail closed: a missing or failing policy engine must never authorize execution.
+    const tenant = context.tenant || 'default';
+    const { enforceFunctionPolicy } = await import('../policy/PolicyEnforcement.js');
+    await enforceFunctionPolicy(tenant, functionId, context);
 
     const functionPath = join(this.functionsPath, functionId);
     const configPath = join(functionPath, 'config.json');
@@ -282,6 +296,7 @@ export class FunctionRuntime extends EventEmitter {
    * Execute JavaScript function
    */
   async executeJavaScript(sandboxDir, config, params, context, timeout = 30000) {
+    this.assertExecutionEnabled();
     return new Promise((resolve, reject) => {
       const functionFile = join(sandboxDir, 'function.js');
       const wrapperCode = `
@@ -370,6 +385,7 @@ export class FunctionRuntime extends EventEmitter {
    * Execute Python function
    */
   async executePython(sandboxDir, config, params, context, timeout = 30000) {
+    this.assertExecutionEnabled();
     return new Promise((resolve, reject) => {
       const functionFile = join(sandboxDir, 'function.py');
       const wrapperCode = `
@@ -462,6 +478,7 @@ except Exception as e:
    * Execute Go function
    */
   async executeGo(sandboxDir, config, params, context, timeout = 30000) {
+    this.assertExecutionEnabled();
     return new Promise((resolve, reject) => {
       const functionFile = join(sandboxDir, 'function.go');
       const executableFile = join(sandboxDir, 'function');
@@ -527,6 +544,8 @@ ${userCode}
           }
 
           // Execute compiled binary
+          // Legacy compiler execution is disabled by default and guarded by assertExecutionEnabled().
+          // nosemgrep: javascript.lang.security.detect-child-process.detect-child-process
           const child = spawn(executableFile, [], {
             cwd: sandboxDir,
             stdio: ['pipe', 'pipe', 'pipe'],
@@ -590,6 +609,7 @@ ${userCode}
    * Execute Rust function
    */
   async executeRust(sandboxDir, config, params, context, timeout = 30000) {
+    this.assertExecutionEnabled();
     return new Promise(async (resolve, reject) => {
       const functionFile = join(sandboxDir, 'function.rs');
       const executableFile = join(sandboxDir, 'function');
@@ -649,6 +669,8 @@ ${userCode}
           }
 
           // Execute compiled binary
+          // Legacy compiler execution is disabled by default and guarded by assertExecutionEnabled().
+          // nosemgrep: javascript.lang.security.detect-child-process.detect-child-process
           const child = spawn(executableFile, [], {
             cwd: sandboxDir,
             stdio: ['pipe', 'pipe', 'pipe'],
