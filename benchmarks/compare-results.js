@@ -2,13 +2,19 @@
  * Compare benchmark results with baseline
  */
 
-import { readFile, readdir } from 'fs/promises';
+import { appendFile, readFile, readdir, writeFile } from 'fs/promises';
 import { join } from 'path';
 import chalk from 'chalk';
 
-const RESULTS_DIR = join(process.cwd(), 'benchmarks', 'results');
+const RESULTS_DIR = join(process.cwd(), 'results');
 const BASELINE_FILE = join(RESULTS_DIR, 'baseline.json');
 const REGRESSION_THRESHOLD = 0.10; // 10% performance degradation
+
+async function setOutput(name, value) {
+  if (process.env.GITHUB_OUTPUT) {
+    await appendFile(process.env.GITHUB_OUTPUT, `${name}=${value}\\n`);
+  }
+}
 
 async function findLatestResult() {
   const files = await readdir(RESULTS_DIR);
@@ -35,8 +41,10 @@ async function compareResults() {
       const latestContent = await readFile(latestResult, 'utf-8');
       baseline = JSON.parse(latestContent);
       await writeFile(BASELINE_FILE, latestContent);
-      console.log(chalk.green('✓ Baseline created'));
-      process.exit(0);
+      await setOutput('has_regression', 'false');
+      await setOutput('regression_details', '[]');
+      console.log(chalk.green('✓ Baseline created')); 
+      return;
     }
 
     // Load latest results
@@ -90,9 +98,8 @@ async function compareResults() {
       });
       
       // Set output for GitHub Actions
-      console.log(`::set-output name=has_regression::true`);
-      console.log(`::set-output name=regression_details::${JSON.stringify(regressions)}`);
-      process.exit(1);
+      await setOutput('has_regression', 'true');
+      await setOutput('regression_details', JSON.stringify(regressions));
     } else {
       console.log(chalk.green('\n✓ No performance regressions detected\n'));
       
@@ -103,12 +110,14 @@ async function compareResults() {
         });
       }
       
-      console.log(`::set-output name=has_regression::false`);
-      process.exit(0);
+      await setOutput('has_regression', 'false');
+      await setOutput('regression_details', '[]');
     }
   } catch (err) {
     console.error(chalk.red('Error comparing results:'), err);
-    process.exit(1);
+    await setOutput('has_regression', 'true');
+    await setOutput('regression_details', JSON.stringify({ error: err.message }));
+    process.exitCode = 1;
   }
 }
 
