@@ -1,13 +1,13 @@
 # Local Cloud in a Box
 
-A comprehensive, self-contained cloud platform that runs entirely on local infrastructure. Provides enterprise-grade features including compute, storage, networking, security, compliance, and observability.
+A local-first cloud management platform under active stabilization. The current target is a narrow internal V1 for proving core identity, application, storage, backup and monitoring workflows inside one company. It is not yet a production-ready general-purpose cloud platform.
 
 ## 🚀 Quick Start
 
 ### Prerequisites
 
 - Node.js 20+
-- pnpm 8+
+- pnpm 9.15.9+
 - macOS 10.15+, Windows 10+, or Linux (Ubuntu 20.04+)
 
 ### Installation
@@ -31,13 +31,16 @@ The application will be available at:
 
 ### First-Time Setup
 
-1. Launch the application
-2. Complete the onboarding wizard:
-   - Create admin account
-   - Configure tenant
-   - Select storage engine
-   - Set policy profile
-3. Start using Local Cloud in a Box!
+Set the initial administrator credentials before the first backend startup:
+
+```bash
+export LCB_BOOTSTRAP_ADMIN_USERNAME=admin
+export LCB_BOOTSTRAP_ADMIN_PASSWORD="$(openssl rand -hex 24)"
+export LCB_CORS_ORIGINS="http://localhost:5173"
+pnpm dev
+```
+
+The backend creates the administrator only when the identity store is empty. Remove both bootstrap variables after the first account is created. For deployment and key-provisioning details, see [backend/SECURITY-SETUP.md](./backend/SECURITY-SETUP.md).
 
 ## 📦 Project Structure
 
@@ -160,28 +163,26 @@ See [MASTER_BLUEPRINT.md](./MASTER_BLUEPRINT.md) for detailed phase breakdown.
 
 ## 🔒 Security
 
-- **Secrets Management**: keytar + encrypted keystore fallback
-- **Encryption**: AES-256-GCM for data at rest
-- **Authentication**: Session-based + TOTP 2FA + SSO (SAML/OIDC)
-- **Authorization**: Role-based access control (RBAC)
-- **Audit Logging**: Comprehensive audit trail
-- **Input Validation**: All API endpoints validated
+- **Authentication**: Opaque session IDs in HttpOnly cookies; Secure cookies in production
+- **Authorization**: RBAC plus policy checks; policy infrastructure errors fail closed
+- **CORS**: Credentialed requests are restricted to explicit origins
+- **Initial access**: First administrator is bootstrapped from environment credentials only
+- **Function execution**: Disabled in Internal V1 until a real isolation boundary is available
+- **Secrets and runtime data**: Provision outside Git; `data/` and `backend/data/` are ignored
+- **License signing**: Production keys must be mounted or provided through protected paths
 
 ## 🧪 Testing
 
-- **Framework**: Vitest (unified for backend and frontend)
-- **Coverage**: Minimum 80% for core modules
-- **Types**: Unit tests + Integration tests
-- **CI**: Automated testing on every push/PR
+- **Framework**: Vitest for the maintained backend and frontend suites
+- **Backend scope**: Focused Internal V1 auth, API, storage and policy regression tests; legacy suites for deferred modules are not yet migrated
+- **Coverage**: Reports are generated; there is no enforced minimum threshold yet
+- **CI**: Lint, unit tests, security/dependency scans, SBOM, container build and integration checks
 
 ## 📊 Performance
 
-- **API Latency**: P95 < 100ms for most endpoints
-- **Throughput**: > 1000 ops/sec for KV operations
-- **Memory**: < 500MB baseline, < 2GB under load
-- **Startup Time**: < 5 seconds
-
-See [benchmarks/PERFORMANCE_REPORT.md](./benchmarks/PERFORMANCE_REPORT.md) for detailed benchmarks.
+- CI runs smoke benchmarks for key-value, queue and snapshot/backup operations
+- The workflow currently verifies that benchmark operations complete; it does not claim regression detection until a committed baseline is established
+- Historical benchmark figures are indicative only and are not production service-level objectives
 
 ## 🚢 Deployment
 
