@@ -27,6 +27,7 @@ export class SnapshotBenchmark {
   async benchmarkCreateSnapshot() {
     const start = Date.now();
     let errors = 0;
+    let failure = null;
 
     try {
       const response = await apiFetch(`${this.apiBase}/sync/snapshots/create`, {
@@ -42,6 +43,7 @@ export class SnapshotBenchmark {
       if (!response.ok) errors++;
     } catch (err) {
       errors++;
+      failure = err.message;
     }
 
     const duration = Date.now() - start;
@@ -49,7 +51,8 @@ export class SnapshotBenchmark {
       operations: 1,
       duration,
       throughput: (1 / duration) * 1000,
-      errors
+      errors,
+      failure
     };
   }
 
@@ -69,15 +72,16 @@ export class SnapshotBenchmark {
       const createData = await createResponse.json();
       snapshotId = createData.snapshot?.id;
     } catch (err) {
-      return { operations: 0, duration: 0, throughput: 0, errors: 1 };
+      return { operations: 0, duration: 0, throughput: 0, errors: 1, failure: err.message };
     }
 
     if (!snapshotId) {
-      return { operations: 0, duration: 0, throughput: 0, errors: 1 };
+      return { operations: 0, duration: 0, throughput: 0, errors: 1, failure: 'Snapshot creation returned no snapshot ID' };
     }
 
     const start = Date.now();
     let errors = 0;
+    let failure = null;
 
     try {
       const response = await apiFetch(`${this.apiBase}/sync/snapshots/restore`, {
@@ -89,6 +93,7 @@ export class SnapshotBenchmark {
       if (!response.ok) errors++;
     } catch (err) {
       errors++;
+      failure = err.message;
     }
 
     const duration = Date.now() - start;
@@ -96,13 +101,15 @@ export class SnapshotBenchmark {
       operations: 1,
       duration,
       throughput: (1 / duration) * 1000,
-      errors
+      errors,
+      failure
     };
   }
 
   async benchmarkListSnapshots(count) {
     // Create multiple snapshots outside the timed list operation.
     let errors = 0;
+    const failures = [];
     for (let i = 0; i < count; i++) {
       try {
         await apiFetch(`${this.apiBase}/sync/snapshots/create`, {
@@ -116,6 +123,7 @@ export class SnapshotBenchmark {
         });
       } catch (err) {
         errors++;
+        failures.push(err.message);
       }
     }
 
@@ -128,6 +136,7 @@ export class SnapshotBenchmark {
       if (!response.ok) errors++;
     } catch (err) {
       errors++;
+      failures.push(err.message);
     }
 
     const duration = Date.now() - start;
@@ -135,7 +144,8 @@ export class SnapshotBenchmark {
       operations: 1,
       duration,
       throughput: (1 / duration) * 1000,
-      errors
+      errors,
+      failures
     };
   }
 
