@@ -371,7 +371,9 @@ export class StorageManager {
     ));
 
     const result = await this.currentEngine.batchDelete(keys);
-    for (const key of keys) this.tierMetadata.delete(key);
+    for (const key of keys) {
+      this.tierMetadata.delete(key);
+    }
     return result;
   }
 
@@ -403,7 +405,9 @@ export class StorageManager {
       tenant
     });
     const result = await this.currentEngine.delete(key);
-    if (result) this.tierMetadata.delete(key);
+    if (result) {
+      this.tierMetadata.delete(key);
+    }
     return result;
   }
 
