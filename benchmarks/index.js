@@ -34,8 +34,15 @@ class BenchmarkRunner {
         if (!setCookie) {
           throw new Error('Login succeeded but no session cookie was returned');
         }
-        process.env.BENCHMARK_SESSION_COOKIE = setCookie.split(';', 1)[0];
-        console.log(chalk.green('✓ Authenticated'));
+        const sessionCookie = setCookie.split(';', 1)[0];
+        const sessionCheck = await fetch(`${API_BASE}/auth/me`, {
+          headers: { Cookie: sessionCookie }
+        });
+        if (!sessionCheck.ok) {
+          throw new Error(`Login cookie rejected by /auth/me (HTTP ${sessionCheck.status})`);
+        }
+        process.env.BENCHMARK_SESSION_COOKIE = sessionCookie;
+        console.log(chalk.green('✓ Authenticated and session cookie verified'));
         return true;
       }
     } catch (err) {
