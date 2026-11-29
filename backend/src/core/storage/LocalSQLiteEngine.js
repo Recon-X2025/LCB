@@ -92,6 +92,22 @@ export class LocalSQLiteEngine extends IStorageEngine {
     }
   }
 
+  async batchPut(items) {
+    if (!Array.isArray(items)) {
+      throw new TypeError('batchPut expects an array of { key, value } items');
+    }
+    this.batchPutStmt(items);
+    return true;
+  }
+
+  async batchDelete(keys) {
+    if (!Array.isArray(keys)) {
+      throw new TypeError('batchDelete expects an array of keys');
+    }
+    this.batchDeleteStmt(keys);
+    return true;
+  }
+
   async get(key) {
     try {
       const row = this.getStmt.get(key);
