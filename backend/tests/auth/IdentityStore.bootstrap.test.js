@@ -7,11 +7,17 @@ describe('IdentityStore first-admin bootstrap', () => {
   const originalPassword = process.env.LCB_BOOTSTRAP_ADMIN_PASSWORD;
 
   afterEach(() => {
-    if (originalUsername === undefined) delete process.env.LCB_BOOTSTRAP_ADMIN_USERNAME;
-    else process.env.LCB_BOOTSTRAP_ADMIN_USERNAME = originalUsername;
+    if (originalUsername === undefined) {
+      delete process.env.LCB_BOOTSTRAP_ADMIN_USERNAME;
+    } else {
+      process.env.LCB_BOOTSTRAP_ADMIN_USERNAME = originalUsername;
+    }
 
-    if (originalPassword === undefined) delete process.env.LCB_BOOTSTRAP_ADMIN_PASSWORD;
-    else process.env.LCB_BOOTSTRAP_ADMIN_PASSWORD = originalPassword;
+    if (originalPassword === undefined) {
+      delete process.env.LCB_BOOTSTRAP_ADMIN_PASSWORD;
+    } else {
+      process.env.LCB_BOOTSTRAP_ADMIN_PASSWORD = originalPassword;
+    }
   });
 
   it('creates the first admin only from explicit environment credentials', async () => {
