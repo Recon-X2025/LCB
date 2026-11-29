@@ -16,7 +16,8 @@ describe('IdentityStore first-admin bootstrap', () => {
 
   it('creates the first admin only from explicit environment credentials', async () => {
     process.env.LCB_BOOTSTRAP_ADMIN_USERNAME = 'first-admin';
-    process.env.LCB_BOOTSTRAP_ADMIN_PASSWORD = 'a-random-password-with-32-characters';
+    const bootstrapPassword = 'a-random-password-with-32-characters';
+    process.env.LCB_BOOTSTRAP_ADMIN_PASSWORD = bootstrapPassword;
 
     const storageManager = {
       get: vi.fn().mockResolvedValue(null),
@@ -25,7 +26,7 @@ describe('IdentityStore first-admin bootstrap', () => {
     const identityStore = new IdentityStore();
 
     await identityStore.initialize(storageManager);
-    const user = await identityStore.authenticate('first-admin', process.env.LCB_BOOTSTRAP_ADMIN_PASSWORD);
+    const user = await identityStore.authenticate('first-admin', bootstrapPassword);
 
     expect(user).toMatchObject({ username: 'first-admin', role: ROLES.ADMIN, tenant: 'default' });
     expect(storageManager.put).toHaveBeenCalledWith('auth:users', expect.any(Object));
