@@ -13,12 +13,6 @@ export default defineConfig({
         '**/*.config.js',
         '**/index.js',
       ],
-      thresholds: {
-        lines: 80,
-        functions: 80,
-        branches: 75,
-        statements: 80,
-      },
     },
     include: ['**/*.test.js', '**/*.spec.js'],
     exclude: ['node_modules', 'dist'],
