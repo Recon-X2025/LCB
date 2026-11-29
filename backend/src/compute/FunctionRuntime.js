@@ -27,7 +27,7 @@ export class FunctionRuntime extends EventEmitter {
   async initialize() {
     await mkdir(this.sandboxPath, { recursive: true });
     await mkdir(this.functionsPath, { recursive: true });
-    console.log('✓ Function runtime initialized');
+    console.info('Function runtime initialized');
   }
 
   /**
@@ -986,7 +986,7 @@ print(output)
       // On Linux, use cpulimit or cgroups
       // On macOS, this is more limited
       // For now, we'll log it - actual implementation would use OS-specific tools
-      console.log(`[Resource Limit] PID ${pid}: CPU ${limits.cpuPercent}%`);
+      console.info(`[Resource Limit] PID ${pid}: CPU ${limits.cpuPercent}%`);
     }
 
     // Memory limit (MB)
@@ -994,7 +994,7 @@ print(output)
       // On Linux, use ulimit or cgroups
       // On macOS, use ulimit
       // For now, we'll log it
-      console.log(`[Resource Limit] PID ${pid}: Memory ${limits.memoryMB}MB`);
+      console.info(`[Resource Limit] PID ${pid}: Memory ${limits.memoryMB}MB`);
     }
   }
 
