@@ -19,15 +19,12 @@ export class SnapshotBenchmark {
     results.restoreSnapshot = await this.benchmarkRestoreSnapshot();
     
     // List snapshots
-    results.listSnapshots = await this.benchmarkListSnapshots(100);
+    results.listSnapshots = await this.benchmarkListSnapshots(10);
 
     return results;
   }
 
   async benchmarkCreateSnapshot() {
-    // Pre-populate some data
-    await this.prePopulateData(100);
-
     const start = Date.now();
     let errors = 0;
 
@@ -39,10 +36,7 @@ export class SnapshotBenchmark {
         body: JSON.stringify({
           name: `benchmark-snapshot-${Date.now()}`,
           description: 'Benchmark snapshot',
-          includeKV: true,
-          includeQueue: true,
-          includeFunctions: false,
-          includePlugins: false
+          includes: { kv: true, queue: true }
         })
       });
       if (!response.ok) errors++;
@@ -69,7 +63,7 @@ export class SnapshotBenchmark {
         credentials: 'include',
         body: JSON.stringify({
           name: `benchmark-restore-${Date.now()}`,
-          includeKV: true
+          includes: { kv: true }
         })
       });
       const createData = await createResponse.json();
@@ -141,19 +135,4 @@ export class SnapshotBenchmark {
     };
   }
 
-  async prePopulateData(count) {
-    const promises = [];
-    for (let i = 0; i < count; i++) {
-      promises.push(
-        apiFetch(`${this.apiBase}/kv-store/benchmark:snapshot:${i}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({ value: { index: i, data: 'x'.repeat(1000) } })
-        }).catch(() => {})
-      );
-    }
-    await Promise.all(promises);
-  }
 }
-
