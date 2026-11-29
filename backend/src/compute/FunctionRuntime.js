@@ -192,7 +192,6 @@ export class FunctionRuntime extends EventEmitter {
     }
 
     // Inject secrets into context (read-only)
-    const tenant = context.tenant || 'default';
     try {
       const secretsController = getSecretsController();
       const secrets = await secretsController.getSecretsForContext(tenant);
@@ -545,9 +544,9 @@ ${userCode}
           }
 
           // Execute compiled binary
-          // Legacy compiler execution is disabled by default and guarded by assertExecutionEnabled().
-          // nosemgrep: javascript.lang.security.detect-child-process.detect-child-process
-          const child = spawn(executableFile, [], {
+          // Go execution is deferred until a sandboxed runtime is available.
+          reject(new Error('Go function execution is disabled in Internal V1'));
+          return;
             cwd: sandboxDir,
             stdio: ['pipe', 'pipe', 'pipe'],
             env: {
@@ -670,9 +669,9 @@ ${userCode}
           }
 
           // Execute compiled binary
-          // Legacy compiler execution is disabled by default and guarded by assertExecutionEnabled().
-          // nosemgrep: javascript.lang.security.detect-child-process.detect-child-process
-          const child = spawn(executableFile, [], {
+          // Rust execution is deferred until a sandboxed runtime is available.
+          reject(new Error('Rust function execution is disabled in Internal V1'));
+          return;
             cwd: sandboxDir,
             stdio: ['pipe', 'pipe', 'pipe'],
             env: {
