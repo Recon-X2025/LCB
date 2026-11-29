@@ -6,6 +6,7 @@ import { existsSync } from 'fs';
 import { loadServices, registerServiceRoutes } from './core/service-loader.js';
 import { getStorageManager } from './core/storage/StorageManager.js';
 import { initializeIdentityStore } from './auth/IdentityStore.js';
+import { authMiddleware, requireRole } from './auth/AuthMiddleware.js';
 import { registerRoutes } from './api/routes.js';
 
 const fastify = Fastify({
@@ -217,10 +218,16 @@ try {
 }
 
 // Shutdown endpoint for graceful stop
-fastify.post('/api/shutdown', async (request, reply) => {
+fastify.post('/api/shutdown', {
+  preHandler: [authMiddleware, requireRole('admin')]
+}, async (request, reply) => {
   reply.send({ message: 'Shutting down...' });
-  setTimeout(() => {
-    process.exit(0);
+  setTimeout(async () => {
+    try {
+      await fastify.close();
+    } finally {
+      process.exit(0);
+    }
   }, 1000);
 });
 
