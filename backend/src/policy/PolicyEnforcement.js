@@ -5,11 +5,7 @@
 import { getPolicyEngine } from './PolicyEngine.js';
 
 /**
- * Policy enforcement middleware for API calls.
- *
- * Policy infrastructure errors are propagated to the authentication
- * middleware, which returns 503. Requests must not be allowed through when
- * an access decision cannot be made.
+ * API policy enforcement. Errors propagate to AuthMiddleware, which returns 503.
  */
 export async function enforceAPIPolicy(request, reply) {
   const policyEngine = getPolicyEngine();
@@ -46,85 +42,53 @@ export async function enforceAPIPolicy(request, reply) {
 }
 
 /**
- * Policy enforcement for storage access
+ * Storage, function and plugin policy checks fail closed. Infrastructure errors
+ * are never converted into an implicit allow.
  */
 export async function enforceStoragePolicy(tenant, action, resource, context = {}) {
-  try {
-    const policyEngine = getPolicyEngine();
-    await policyEngine.initialize();
+  const policyEngine = getPolicyEngine();
+  await policyEngine.initialize();
+  const result = await policyEngine.checkAccess(tenant, action, resource, context);
 
-    const result = await policyEngine.checkAccess(tenant, action, resource, context);
-
-    if (!result.allowed) {
-      throw new Error(`Storage access denied by policy: ${result.reason}`);
-    }
-
-    return result;
-  } catch (err) {
-    if (err.message.includes('denied by policy')) {
-      throw err;
-    }
-    // Storage policy behavior is kept unchanged pending a dedicated migration.
-    console.warn('Storage policy enforcement error:', err.message);
-    return { allowed: true, reason: 'policy-error' };
+  if (!result.allowed) {
+    throw new Error(`Storage access denied by policy: ${result.reason}`);
   }
+
+  return result;
 }
 
-/**
- * Policy enforcement for function execution
- */
 export async function enforceFunctionPolicy(tenant, functionId, context = {}) {
-  try {
-    const policyEngine = getPolicyEngine();
-    await policyEngine.initialize();
+  const policyEngine = getPolicyEngine();
+  await policyEngine.initialize();
 
-    const action = 'execute';
-    const resource = {
-      type: 'function',
-      id: functionId
-    };
+  const result = await policyEngine.checkAccess(
+    tenant,
+    'execute',
+    { type: 'function', id: functionId },
+    context
+  );
 
-    const result = await policyEngine.checkAccess(tenant, action, resource, context);
-
-    if (!result.allowed) {
-      throw new Error(`Function execution denied by policy: ${result.reason}`);
-    }
-
-    return result;
-  } catch (err) {
-    if (err.message.includes('denied by policy')) {
-      throw err;
-    }
-    console.warn('Function policy enforcement error:', err.message);
-    return { allowed: true, reason: 'policy-error' };
+  if (!result.allowed) {
+    throw new Error(`Function execution denied by policy: ${result.reason}`);
   }
+
+  return result;
 }
 
-/**
- * Policy enforcement for plugin actions
- */
 export async function enforcePluginPolicy(tenant, pluginId, action, context = {}) {
-  try {
-    const policyEngine = getPolicyEngine();
-    await policyEngine.initialize();
+  const policyEngine = getPolicyEngine();
+  await policyEngine.initialize();
 
-    const resource = {
-      type: 'plugin',
-      id: pluginId
-    };
+  const result = await policyEngine.checkAccess(
+    tenant,
+    action,
+    { type: 'plugin', id: pluginId },
+    context
+  );
 
-    const result = await policyEngine.checkAccess(tenant, action, resource, context);
-
-    if (!result.allowed) {
-      throw new Error(`Plugin action denied by policy: ${result.reason}`);
-    }
-
-    return result;
-  } catch (err) {
-    if (err.message.includes('denied by policy')) {
-      throw err;
-    }
-    console.warn('Plugin policy enforcement error:', err.message);
-    return { allowed: true, reason: 'policy-error' };
+  if (!result.allowed) {
+    throw new Error(`Plugin action denied by policy: ${result.reason}`);
   }
+
+  return result;
 }
