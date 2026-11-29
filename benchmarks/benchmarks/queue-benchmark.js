@@ -2,6 +2,8 @@
  * Queue Benchmark
  */
 
+import { apiFetch } from '../api-client.js';
+
 export class QueueBenchmark {
   constructor(apiBase) {
     this.apiBase = apiBase;
@@ -35,7 +37,7 @@ export class QueueBenchmark {
 
     for (let i = 0; i < count; i++) {
       try {
-        await fetch(`${this.apiBase}/queue/${queueName}/enqueue`, {
+        await apiFetch(`${this.apiBase}/queue/${queueName}/enqueue`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
@@ -60,7 +62,7 @@ export class QueueBenchmark {
     
     // Pre-fill queue
     for (let i = 0; i < count; i++) {
-      await fetch(`${this.apiBase}/queue/${queueName}/enqueue`, {
+      await apiFetch(`${this.apiBase}/queue/${queueName}/enqueue`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -73,7 +75,7 @@ export class QueueBenchmark {
 
     for (let i = 0; i < count; i++) {
       try {
-        await fetch(`${this.apiBase}/queue/${queueName}/dequeue`, {
+        await apiFetch(`${this.apiBase}/queue/${queueName}/dequeue`, {
           method: 'POST',
           credentials: 'include'
         });
@@ -107,7 +109,7 @@ export class QueueBenchmark {
       for (let i = batchStart; i < batchEnd; i++) {
         const opStart = Date.now();
         promises.push(
-          fetch(`${this.apiBase}/queue/${queueName}/enqueue`, {
+          apiFetch(`${this.apiBase}/queue/${queueName}/enqueue`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'include',
@@ -143,7 +145,7 @@ export class QueueBenchmark {
     
     // Pre-fill queue
     for (let i = 0; i < total; i++) {
-      await fetch(`${this.apiBase}/queue/${queueName}/enqueue`, {
+      await apiFetch(`${this.apiBase}/queue/${queueName}/enqueue`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -165,7 +167,7 @@ export class QueueBenchmark {
       for (let i = batchStart; i < batchEnd; i++) {
         const opStart = Date.now();
         promises.push(
-          fetch(`${this.apiBase}/queue/${queueName}/dequeue`, {
+          apiFetch(`${this.apiBase}/queue/${queueName}/dequeue`, {
             method: 'POST',
             credentials: 'include'
           })
@@ -210,7 +212,7 @@ export class QueueBenchmark {
         // 70% enqueue, 30% dequeue
         if (i % 10 < 7) {
           promises.push(
-            fetch(`${this.apiBase}/queue/${queueName}/enqueue`, {
+            apiFetch(`${this.apiBase}/queue/${queueName}/enqueue`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               credentials: 'include',
@@ -219,7 +221,7 @@ export class QueueBenchmark {
           );
         } else {
           promises.push(
-            fetch(`${this.apiBase}/queue/${queueName}/dequeue`, {
+            apiFetch(`${this.apiBase}/queue/${queueName}/dequeue`, {
               method: 'POST',
               credentials: 'include'
             }).catch(() => errors++)
