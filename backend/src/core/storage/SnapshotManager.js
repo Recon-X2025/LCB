@@ -294,7 +294,7 @@ export class SnapshotManager {
    */
   async deleteSnapshot(snapshotId) {
     await this.initialize();
-    if (!/^snapshot-\\d+-[a-f0-9]{8}$/.test(snapshotId || '')) {
+    if (!/^snapshot-\d+-[a-f0-9]{8}$/.test(snapshotId || '')) {
       throw new Error('Invalid snapshot identifier');
     }
     const snapshotDir = join(this.snapshotsPath, snapshotId);
