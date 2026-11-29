@@ -3,6 +3,7 @@ import Database from 'better-sqlite3';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { ConnectionPool } from './ConnectionPool.js';
+import { mkdir } from 'fs/promises';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -24,6 +25,9 @@ export class LocalSQLiteEngine extends IStorageEngine {
     // Default to data directory
     this.dbPath = config.dbPath || join(__dirname, '../../../data/storage.db');
     
+    // Ensure the database directory exists before either the pool or primary connection opens it.
+    await mkdir(dirname(this.dbPath), { recursive: true });
+
     // Initialize connection pool if enabled
     if (this.usePooling && config.poolSize !== 0) {
       this.connectionPool = new ConnectionPool(config.poolSize || 5);
