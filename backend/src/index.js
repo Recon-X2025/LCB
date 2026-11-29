@@ -140,17 +140,6 @@ try {
   console.warn('Container runtime initialization skipped:', err.message);
 }
 
-// Initialize backup compression and restore helpers.
-try {
-  const { getSnapshotCompressor } = await import('./sync/snapshotCompressor.js');
-  const { getSnapshotRestorer } = await import('./sync/snapshotRestorer.js');
-  await getSnapshotCompressor().initialize();
-  await getSnapshotRestorer().initialize();
-  console.log('✓ Backup compression and restore helpers initialized');
-} catch (err) {
-  console.warn('Backup helper initialization skipped:', err.message);
-}
-
 // Initialize audit logger
 try {
   const { getAuditLogger } = await import('./audit/AuditLogger.js');
