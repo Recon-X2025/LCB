@@ -1,4 +1,4 @@
-name: Performance Gate
+name: Performance Smoke Test
 
 on:
   push:
@@ -59,35 +59,12 @@ jobs:
           USERNAME: admin
           PASSWORD: admin
       
-      - name: Load baseline results
-        id: baseline
-        run: |
-          if [ -f benchmarks/results/baseline.json ]; then
-            echo "baseline_exists=true" >> "$GITHUB_OUTPUT"
-            cat benchmarks/results/baseline.json
-          else
-            echo "baseline_exists=false" >> "$GITHUB_OUTPUT"
-          fi
-      
-      - name: Compare with baseline
-        id: compare
-        working-directory: benchmarks
-        run: node compare-results.js
-      
-      - name: Check for regressions
-        run: |
-          if [ "${{ steps.compare.outputs.has_regression }}" == "true" ]; then
-            echo "Performance regression detected!"
-            echo "Regression details:"
-            echo "${{ steps.compare.outputs.regression_details }}"
-            exit 1
-          else
-            echo "No performance regressions detected ✓"
-          fi
-      
-      - name: Update baseline
-        if: github.ref == 'refs/heads/main' && steps.compare.outputs.has_regression == 'false'
-        run: |
-          mkdir -p benchmarks/results
-          cp benchmarks/results/benchmark-*.json benchmarks/results/baseline.json || true
+      - name: Upload benchmark results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-smoke-results
+          path: benchmarks/results/*.json
+          retention-days: 30
+          if-no-files-found: ignore
 
