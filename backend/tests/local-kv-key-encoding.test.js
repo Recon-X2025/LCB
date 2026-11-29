@@ -16,7 +16,9 @@ describe('LocalKVEngine key encoding', () => {
   });
 
   afterEach(async () => {
-    if (basePath) await rm(basePath, { recursive: true, force: true });
+    if (basePath) {
+      await rm(basePath, { recursive: true, force: true });
+    }
   });
 
   it('keeps keys that sanitize to the same legacy filename distinct', async () => {
