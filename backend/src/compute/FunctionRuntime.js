@@ -581,10 +581,9 @@ ${userCode}
         compileProcess.on('error', (err) => {
           reject(new Error(`Go compiler not found: ${err.message}`));
         });
-      } catch (err) {
-        reject(err);
-      }
-    });
+      }).catch(reject);
+    }).catch(reject);
+  });
   }
 
   /**
