@@ -6,7 +6,6 @@ on:
     paths:
       - 'sdks/**'
       - 'examples/**'
-      - '.github/workflows/sdk-tests.yml'
   pull_request:
     branches: [main, develop]
     paths:
