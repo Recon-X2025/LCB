@@ -5,12 +5,10 @@ on:
     branches: [ main, develop, phase-43-arm-packaging ]
     paths:
       - 'electron-app/**'
-      - 'frontend/**'
   pull_request:
     branches: [ main, develop ]
     paths:
       - 'electron-app/**'
-      - 'frontend/**'
   workflow_dispatch:
 
 jobs:
