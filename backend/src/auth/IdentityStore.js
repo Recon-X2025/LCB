@@ -41,6 +41,10 @@ export class IdentityStore {
       delete process.env.LCB_BOOTSTRAP_ADMIN_USERNAME;
       delete process.env.LCB_BOOTSTRAP_ADMIN_PASSWORD;
       console.info('Initial administrator bootstrapped from environment credentials');
+    } else if (this.users.size > 0) {
+      // Ignore and clear bootstrap variables once an identity store already exists.
+      delete process.env.LCB_BOOTSTRAP_ADMIN_USERNAME;
+      delete process.env.LCB_BOOTSTRAP_ADMIN_PASSWORD;
     }
 
     console.log('✓ Identity store initialized');
