@@ -5,8 +5,8 @@
  * Replication and scheduled backup execution are intentionally deferred.
  */
 import { EventEmitter } from 'events';
-import { randomBytes } from 'crypto';
-import { cp, mkdir, rename, rm, stat, readdir } from 'fs/promises';
+import { createHash, randomBytes } from 'crypto';
+import { cp, mkdir, readFile, rename, rm, stat, readdir } from 'fs/promises';
 import { existsSync } from 'fs';
 import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
@@ -36,6 +36,30 @@ async function directorySize(directory) {
     }
   }
   return total;
+}
+
+async function directoryChecksum(directory) {
+  if (!existsSync(directory)) return null;
+
+  const hash = createHash('sha256');
+  async function walk(current, relative = '') {
+    const entries = await readdir(current, { withFileTypes: true });
+    entries.sort((left, right) => left.name.localeCompare(right.name));
+    for (const entry of entries) {
+      const fullPath = join(current, entry.name);
+      const relativePath = relative ? `${relative}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        hash.update(`dir:${relativePath}\\n`);
+        await walk(fullPath, relativePath);
+      } else if (entry.isFile()) {
+        hash.update(`file:${relativePath}\\n`);
+        hash.update(await readFile(fullPath));
+      }
+    }
+  }
+
+  await walk(directory);
+  return hash.digest('hex');
 }
 
 async function replaceDirectory(source, target) {
@@ -125,7 +149,8 @@ export class BackupManager extends EventEmitter {
       size: 0,
       location: null,
       snapshotId: null,
-      filesIncluded: false
+      filesIncluded: false,
+      filesChecksum: null
     };
 
     this.backups.set(backup.id, backup);
@@ -150,6 +175,7 @@ export class BackupManager extends EventEmitter {
           force: true
         });
         backup.filesIncluded = true;
+        backup.filesChecksum = await directoryChecksum(join(snapshotDirectory, 'files'));
       }
 
       backup.size = await directorySize(snapshotDirectory);
@@ -170,6 +196,36 @@ export class BackupManager extends EventEmitter {
     }
   }
 
+  async verifyBackup(backupId) {
+    const backup = this.backups.get(backupId) || await this.storageManager.get(`backup:${backupId}`);
+    if (!backup) {
+      throw new Error(`Backup ${backupId} not found`);
+    }
+    if (backup.status !== 'completed' || !SNAPSHOT_ID_PATTERN.test(backup.snapshotId || '')) {
+      throw new Error(`Backup ${backupId} is not a valid completed backup`);
+    }
+
+    const storage = await this.snapshotManager.verifySnapshot(backup.snapshotId);
+    let files = { included: false, valid: true };
+    if (backup.filesIncluded) {
+      const filesPath = join(resolve(this.snapshotManager.snapshotsPath, backup.snapshotId), 'files');
+      const actualChecksum = await directoryChecksum(filesPath);
+      files = {
+        included: true,
+        valid: Boolean(actualChecksum) && actualChecksum === backup.filesChecksum,
+        expectedChecksum: backup.filesChecksum,
+        actualChecksum
+      };
+    }
+
+    return {
+      success: storage.valid && files.valid,
+      backupId,
+      storage,
+      files
+    };
+  }
+
   async restoreBackup(backupId, options = {}) {
     const backup = this.backups.get(backupId) || await this.storageManager.get(`backup:${backupId}`);
     if (!backup) {
@@ -177,6 +233,11 @@ export class BackupManager extends EventEmitter {
     }
     if (backup.status !== 'completed' || !SNAPSHOT_ID_PATTERN.test(backup.snapshotId || '')) {
       throw new Error(`Backup ${backupId} is not a valid completed backup`);
+    }
+
+    const verification = await this.verifyBackup(backupId);
+    if (!verification.success) {
+      throw new Error('Backup verification failed; restore was not started');
     }
 
     const snapshotDirectory = resolve(this.snapshotManager.snapshotsPath, backup.snapshotId);
