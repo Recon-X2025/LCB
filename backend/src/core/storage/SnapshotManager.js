@@ -114,6 +114,7 @@ export class SnapshotManager {
    * List all snapshots
    */
   async listSnapshots(namespace = null) {
+    await this.initialize();
     if (!existsSync(this.snapshotsPath)) {
       return [];
     }
@@ -180,6 +181,10 @@ export class SnapshotManager {
    * Get snapshot metadata
    */
   async getSnapshot(snapshotId) {
+    await this.initialize();
+    if (!/^snapshot-\\d+-[a-f0-9]{8}$/.test(snapshotId || '')) {
+      return null;
+    }
     const snapshotDir = join(this.snapshotsPath, snapshotId);
     const metadataFile = join(snapshotDir, 'metadata.json');
 
@@ -288,6 +293,10 @@ export class SnapshotManager {
    * Delete a snapshot
    */
   async deleteSnapshot(snapshotId) {
+    await this.initialize();
+    if (!/^snapshot-\\d+-[a-f0-9]{8}$/.test(snapshotId || '')) {
+      throw new Error('Invalid snapshot identifier');
+    }
     const snapshotDir = join(this.snapshotsPath, snapshotId);
 
     if (!existsSync(snapshotDir)) {
