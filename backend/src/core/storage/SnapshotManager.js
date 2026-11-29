@@ -12,21 +12,25 @@ export class SnapshotManager {
   constructor() {
     this.snapshotsPath = './data/snapshots/storage';
     this.storageManager = null;
+    this.initialized = false;
   }
 
   /**
    * Initialize snapshot manager
    */
   async initialize() {
+    if (this.initialized) return;
     await mkdir(this.snapshotsPath, { recursive: true });
     this.storageManager = getStorageManager();
     await this.storageManager.initialize();
+    this.initialized = true;
   }
 
   /**
    * Create a snapshot of a namespace
    */
   async createSnapshot(namespace, options = {}) {
+    await this.initialize();
     const {
       name = null,
       description = '',
@@ -157,6 +161,7 @@ export class SnapshotManager {
    * Restore a snapshot
    */
   async restoreSnapshot(snapshotId, options = {}) {
+    await this.initialize();
     const {
       namespace = null, // Override namespace
       overwrite = false, // Overwrite existing keys
