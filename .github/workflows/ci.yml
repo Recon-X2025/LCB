@@ -434,6 +434,22 @@ jobs:
           echo "exit_code=$scan_status" >> "$GITHUB_OUTPUT"
           test -s semgrep.sarif
 
+      - name: Print Semgrep findings
+        if: always() && hashFiles('semgrep.sarif') != ''
+        run: |
+          python - <<'PY'
+          import json
+          with open('semgrep.sarif', encoding='utf-8') as report:
+              sarif = json.load(report)
+          for run in sarif.get('runs', []):
+              for finding in run.get('results', []):
+                  location = (finding.get('locations') or [{}])[0].get('physicalLocation', {})
+                  artifact = location.get('artifactLocation', {}).get('uri', 'unknown')
+                  line = location.get('region', {}).get('startLine', '?')
+                  message = finding.get('message', {}).get('text', '')
+                  print(f"{finding.get('ruleId')} {artifact}:{line} {message}")
+          PY
+
       - name: Upload SARIF to GitHub Code Scanning
         uses: github/codeql-action/upload-sarif@v3
         if: always() && hashFiles('semgrep.sarif') != ''
