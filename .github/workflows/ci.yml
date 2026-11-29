@@ -411,6 +411,8 @@ jobs:
     permissions:
       security-events: write
       contents: read
+    container:
+      image: semgrep/semgrep
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -418,18 +420,23 @@ jobs:
           fetch-depth: 0
 
       - name: Run Semgrep SAST scan
-        uses: returntocorp/semgrep-action@v1
-        with:
-          config: >-
-            p/security-audit
-            p/owasp-top-ten
-            p/javascript
-            p/python
-        continue-on-error: true
+        id: semgrep
+        shell: bash
+        run: |
+          set +e
+          semgrep scan \
+            --config p/security-audit \
+            --config p/owasp-top-ten \
+            --config p/javascript \
+            --config p/python \
+            --sarif --output semgrep.sarif .
+          scan_status=$?
+          echo "exit_code=$scan_status" >> "$GITHUB_OUTPUT"
+          test -s semgrep.sarif
 
       - name: Upload SARIF to GitHub Code Scanning
         uses: github/codeql-action/upload-sarif@v3
-        if: always()
+        if: always() && hashFiles('semgrep.sarif') != ''
         with:
           sarif_file: semgrep.sarif
           wait-for-processing: true
@@ -442,6 +449,10 @@ jobs:
           path: semgrep.sarif
           retention-days: 90
           if-no-files-found: ignore
+
+      - name: Fail when Semgrep reports findings
+        if: steps.semgrep.outputs.exit_code != '0'
+        run: exit 1
 
   generate-sbom:
     name: Generate SBOM (CycloneDX)
@@ -472,12 +483,12 @@ jobs:
 
       - name: Install CycloneDX tools
         run: |
-          npm install -g @cyclonedx/cyclonedx-npm
+          npm install -g @cyclonedx/cdxgen
           pip install cyclonedx-bom
 
       - name: Generate Node.js SBOM
         run: |
-          cyclonedx-npm --output-file sbom-nodejs.json
+          cdxgen -t js -o sbom-nodejs.json
 
       - name: Generate Python SBOM
         working-directory: sdks/python
