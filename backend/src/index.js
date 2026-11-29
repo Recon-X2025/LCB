@@ -50,13 +50,11 @@ await fastify.register(cors, {
   credentials: true
 });
 
-// Cookie signing is optional in development; production must provide a strong secret.
+// Session IDs are opaque random values and are not signed. If signed cookies are
+// introduced later, provide LCB_COOKIE_SECRET (at least 32 characters).
 const cookieSecret = process.env.LCB_COOKIE_SECRET || config.security?.cookieSecret;
 if (cookieSecret && cookieSecret.length < 32) {
   throw new Error('LCB_COOKIE_SECRET must contain at least 32 characters');
-}
-if (process.env.NODE_ENV === 'production' && !cookieSecret) {
-  throw new Error('LCB_COOKIE_SECRET is required in production');
 }
 await fastify.register(cookie, cookieSecret ? { secret: cookieSecret } : {});
 
