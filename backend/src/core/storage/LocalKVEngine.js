@@ -180,7 +180,7 @@ export class LocalKVEngine extends IStorageEngine {
         await unlink(legacyPath);
       }
 
-      this.keysCache = this.keysCache.filter((cachedKey) => cachedKey !== key);
+      await this.refreshKeysCache();
       return true;
     } catch (err) {
       console.error(`Error deleting key ${key}:`, err);
