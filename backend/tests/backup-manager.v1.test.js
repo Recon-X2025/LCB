@@ -26,7 +26,7 @@ describe('BackupManager Internal V1', () => {
       list: vi.fn(async (prefix = '') => [...records.keys()].filter((key) => key.startsWith(prefix))),
       get: vi.fn(async (key) => records.get(key) ?? null),
       put: vi.fn(async (key, value) => {
-        records.set(key, structuredClone(value));
+        records.set(key, JSON.parse(JSON.stringify(value)));
         return true;
       }),
       delete: vi.fn(async (key) => records.delete(key))
