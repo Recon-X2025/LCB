@@ -36,6 +36,27 @@ export class EncryptedStorage {
     return this.baseStorage.put(key, encrypted);
   }
 
+  async batchPut(items) {
+    await this.initialize();
+    const encryptedItems = items.map(({ key, value }) => ({
+      key,
+      value: this.encryption.encryptToString(value)
+    }));
+    if (typeof this.baseStorage.batchPut === 'function') {
+      return this.baseStorage.batchPut(encryptedItems);
+    }
+    await Promise.all(encryptedItems.map(({ key, value }) => this.baseStorage.put(key, value)));
+    return true;
+  }
+
+  async batchDelete(keys) {
+    if (typeof this.baseStorage.batchDelete === 'function') {
+      return this.baseStorage.batchDelete(keys);
+    }
+    const results = await Promise.all(keys.map((key) => this.baseStorage.delete(key)));
+    return results.every(Boolean);
+  }
+
   /**
    * Retrieve and decrypt
    */
