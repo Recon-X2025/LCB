@@ -384,6 +384,7 @@ export async function start() {
   
   // Initialize storage
   const storageManager = getStorageManager();
+  await storageManager.initialize();
   storage = {
     get: storageManager.get.bind(storageManager),
     set: storageManager.put.bind(storageManager),
