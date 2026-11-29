@@ -7,7 +7,7 @@ import { QueueBenchmark } from './benchmarks/queue-benchmark.js';
 import { FunctionBenchmark } from './benchmarks/function-benchmark.js';
 import { SnapshotBenchmark } from './benchmarks/snapshot-benchmark.js';
 import chalk from 'chalk';
-import { writeFile } from 'fs/promises';
+import { mkdir, writeFile } from 'fs/promises';
 import { join } from 'path';
 
 const API_BASE = process.env.API_BASE || 'http://localhost:3001/api';
@@ -118,7 +118,8 @@ class BenchmarkRunner {
   }
 
   async saveResults() {
-    const resultsPath = join(process.cwd(), 'benchmarks', 'results', `benchmark-${Date.now()}.json`);
+    const resultsPath = join(process.cwd(), 'results', `benchmark-${Date.now()}.json`);
+    await mkdir(join(process.cwd(), 'results'), { recursive: true });
     await writeFile(resultsPath, JSON.stringify(this.results, null, 2));
     console.log(chalk.green(`\n✓ Results saved to ${resultsPath}`));
   }
