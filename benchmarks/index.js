@@ -2,9 +2,6 @@
  * Benchmark Runner - Main entry point
  */
 
-import { KVBenchmark } from './benchmarks/kv-benchmark.js';
-import { QueueBenchmark } from './benchmarks/queue-benchmark.js';
-import { FunctionBenchmark } from './benchmarks/function-benchmark.js';
 import { SnapshotBenchmark } from './benchmarks/snapshot-benchmark.js';
 import chalk from 'chalk';
 import { mkdir, writeFile } from 'fs/promises';
@@ -52,32 +49,28 @@ class BenchmarkRunner {
 
     await this.authenticate();
 
-    // KV Benchmark
-    console.log(chalk.cyan('\n📊 Running KV Store Benchmarks...'));
-    const kvBenchmark = new KVBenchmark(API_BASE);
-    this.results.benchmarks.kv = await kvBenchmark.run();
-    this.printResults('KV Store', this.results.benchmarks.kv);
-
-    // Queue Benchmark
-    console.log(chalk.cyan('\n📊 Running Queue Benchmarks...'));
-    const queueBenchmark = new QueueBenchmark(API_BASE);
-    this.results.benchmarks.queue = await queueBenchmark.run();
-    this.printResults('Queue', this.results.benchmarks.queue);
-
-    // Function Benchmark
-    console.log(chalk.cyan('\n📊 Running Function Benchmarks...'));
-    const functionBenchmark = new FunctionBenchmark(API_BASE);
-    this.results.benchmarks.functions = await functionBenchmark.run();
-    this.printResults('Functions', this.results.benchmarks.functions);
-
-    // Snapshot Benchmark
-    console.log(chalk.cyan('\n📊 Running Snapshot Benchmarks...'));
+    // Internal V1 performance scope: backup/snapshot operations only.
+    // KV CRUD, queues and function execution are not yet part of the supported
+    // API surface for this initial internal release.
+    console.log(chalk.cyan('\\n📊 Running Backup/Snapshot Benchmarks...'));
     const snapshotBenchmark = new SnapshotBenchmark(API_BASE);
     this.results.benchmarks.snapshots = await snapshotBenchmark.run();
-    this.printResults('Snapshots', this.results.benchmarks.snapshots);
+    this.printResults('Backup/Snapshot', this.results.benchmarks.snapshots);
 
-    // Save results
+    // Save results even when an operation failed so the failure is diagnosable.
     await this.saveResults();
+
+    const failures = [];
+    for (const [benchmarkName, benchmarkResults] of Object.entries(this.results.benchmarks)) {
+      for (const [testName, metrics] of Object.entries(benchmarkResults)) {
+        if (metrics.errors > 0) {
+          failures.push(`${benchmarkName}/${testName}: ${metrics.errors} failed request(s)`);
+        }
+      }
+    }
+    if (failures.length > 0) {
+      throw new Error(`Benchmark requests failed:\\n${failures.join('\\n')}`);
+    }
 
     // Print summary
     this.printSummary();
