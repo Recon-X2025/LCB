@@ -2,6 +2,8 @@
  * Snapshot Benchmark
  */
 
+import { apiFetch } from '../api-client.js';
+
 export class SnapshotBenchmark {
   constructor(apiBase) {
     this.apiBase = apiBase;
@@ -30,7 +32,7 @@ export class SnapshotBenchmark {
     let errors = 0;
 
     try {
-      const response = await fetch(`${this.apiBase}/sync/snapshots/create`, {
+      const response = await apiFetch(`${this.apiBase}/sync/snapshots/create`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -61,7 +63,7 @@ export class SnapshotBenchmark {
     // Create a snapshot first
     let snapshotId = null;
     try {
-      const createResponse = await fetch(`${this.apiBase}/sync/snapshots/create`, {
+      const createResponse = await apiFetch(`${this.apiBase}/sync/snapshots/create`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -84,7 +86,7 @@ export class SnapshotBenchmark {
     let errors = 0;
 
     try {
-      const response = await fetch(`${this.apiBase}/sync/snapshots/restore`, {
+      const response = await apiFetch(`${this.apiBase}/sync/snapshots/restore`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -107,7 +109,7 @@ export class SnapshotBenchmark {
   async benchmarkListSnapshots(count) {
     // Create multiple snapshots
     for (let i = 0; i < count; i++) {
-      await fetch(`${this.apiBase}/sync/snapshots/create`, {
+      await apiFetch(`${this.apiBase}/sync/snapshots/create`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -122,7 +124,7 @@ export class SnapshotBenchmark {
     let errors = 0;
 
     try {
-      const response = await fetch(`${this.apiBase}/sync/snapshots`, {
+      const response = await apiFetch(`${this.apiBase}/sync/snapshots`, {
         credentials: 'include'
       });
       if (!response.ok) errors++;
@@ -143,7 +145,7 @@ export class SnapshotBenchmark {
     const promises = [];
     for (let i = 0; i < count; i++) {
       promises.push(
-        fetch(`${this.apiBase}/kv-store/benchmark:snapshot:${i}`, {
+        apiFetch(`${this.apiBase}/kv-store/benchmark:snapshot:${i}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
