@@ -61,8 +61,42 @@ export class LocalKVEngine extends IStorageEngine {
     return join(this.basePath, `${encodedKey}${extension}`);
   }
 
+  getLegacyFilePath(key) {
+    this.encodeKey(key); // Validate key using the same contract.
+    const sanitizedKey = key.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const extension = this.binaryMode ? '.bin' : '.json';
+    return join(this.basePath, `${sanitizedKey}${extension}`);
+  }
+
+  getTombstonePath(key) {
+    const encodedKey = Buffer.from(key, 'utf-8').toString('base64url');
+    return join(this.basePath, `~deleted~${encodedKey}.tombstone`);
+  }
+
+  async migrateLegacyKey(key) {
+    const newPath = this.getFilePath(key);
+    const legacyPath = this.getLegacyFilePath(key);
+    if (
+      newPath === legacyPath ||
+      existsSync(newPath) ||
+      existsSync(this.getTombstonePath(key)) ||
+      !existsSync(legacyPath)
+    ) {
+      return;
+    }
+
+    // Legacy filenames were lossy. Claim the old file for the first requested
+    // logical key, then move it to the reversible path so future access is safe.
+    const contents = await readFile(legacyPath);
+    await writeFile(newPath, contents);
+    await unlink(legacyPath);
+    await this.refreshKeysCache();
+  }
+
   async put(key, value) {
     const filePath = this.getFilePath(key);
+    const tombstonePath = this.getTombstonePath(key);
+    if (existsSync(tombstonePath)) await unlink(tombstonePath);
     
     try {
       if (this.binaryMode && Buffer.isBuffer(value)) {
@@ -106,8 +140,10 @@ export class LocalKVEngine extends IStorageEngine {
     const filePath = this.getFilePath(key);
 
     if (!existsSync(filePath)) {
-      return null;
+      if (existsSync(this.getTombstonePath(key))) return null;
+      await this.migrateLegacyKey(key);
     }
+    if (!existsSync(filePath)) return null;
     
     try {
       if (this.binaryMode) {
@@ -126,17 +162,25 @@ export class LocalKVEngine extends IStorageEngine {
 
   async delete(key) {
     const filePath = this.getFilePath(key);
-    
-    if (!existsSync(filePath)) {
-      return false;
-    }
-    
+    const legacyPath = this.getLegacyFilePath(key);
+    const hasCurrent = existsSync(filePath);
+    const hasLegacy = legacyPath !== filePath && existsSync(legacyPath);
+
+    if (!hasCurrent && !hasLegacy) return false;
+
     try {
-      await unlink(filePath);
-      
-      // Update cache
-      this.keysCache = this.keysCache.filter(k => k !== key);
-      
+      if (hasCurrent) {
+        await unlink(filePath);
+        // Keep a separate legacy file (which may belong to a colliding safe key)
+        // but prevent this logical key from falling back to it after deletion.
+        if (hasLegacy) {
+          await writeFile(this.getTombstonePath(key), '');
+        }
+      } else if (hasLegacy) {
+        await unlink(legacyPath);
+      }
+
+      this.keysCache = this.keysCache.filter((cachedKey) => cachedKey !== key);
       return true;
     } catch (err) {
       console.error(`Error deleting key ${key}:`, err);
