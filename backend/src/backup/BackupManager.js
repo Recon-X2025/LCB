@@ -14,7 +14,9 @@ import { getStorageManager } from '../core/storage/StorageManager.js';
 import { getSnapshotManager } from '../core/storage/SnapshotManager.js';
 
 const moduleDir = dirname(fileURLToPath(import.meta.url));
-const DEFAULT_FILES_PATH = resolve(moduleDir, '../../../data/files');
+const DEFAULT_FILES_PATH = process.env.LCB_FILES_PATH
+  ? resolve(process.env.LCB_FILES_PATH)
+  : resolve(moduleDir, '../../../data/files');
 const SNAPSHOT_ID_PATTERN = /^snapshot-\d+-[a-f0-9]{8}$/;
 const PRESERVED_PREFIXES = ['backup:'];
 
