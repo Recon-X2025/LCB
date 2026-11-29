@@ -429,7 +429,7 @@ jobs:
             --config p/owasp-top-ten \
             --config p/javascript \
             --config p/python \
-            --sarif --output semgrep.sarif
+            --sarif --output semgrep.sarif --verbose
           scan_status=$?
           echo "exit_code=$scan_status" >> "$GITHUB_OUTPUT"
           test -s semgrep.sarif
