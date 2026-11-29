@@ -14,7 +14,16 @@ export default defineConfig({
         '**/index.js',
       ],
     },
-    include: ['**/*.test.js', '**/*.spec.js'],
+    // Internal V1 test surface. The remaining legacy Mocha suites and tests for
+    // deferred modules (AI/model testing, notebooks, tenancy billing, federation,
+    // edge and marketplace features) are intentionally not run in this suite
+    // until they are migrated and brought into the supported product scope.
+    include: [
+      'tests/api.test.js',
+      'tests/auth/**/*.test.js',
+      'tests/storage.test.js',
+      'tests/multi-language-runtime.test.js'
+    ],
     exclude: ['node_modules', 'dist'],
     testTimeout: 10000,
   },
