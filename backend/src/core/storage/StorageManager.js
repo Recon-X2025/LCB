@@ -16,7 +16,12 @@ export class StorageManager {
     this.currentEngine = null;
     this.engineType = null;
     this.configPath = join(__dirname, '../../../config.json');
-    this.config = null;
+    this.config = {
+      storage: {
+        engine: 'local-kv',
+        options: { basePath: './data/kv-storage', binaryMode: false }
+      }
+    };
     this.listeners = new Set(); // For hot-swap notifications
     this.tierMetadata = new Map(); // key -> { tier, lastAccessed, size }
     this.tiers = ['hot', 'warm', 'cold', 'archive']; // Storage tiers
