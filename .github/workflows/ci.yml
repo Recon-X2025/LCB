@@ -424,12 +424,12 @@ jobs:
         shell: bash
         run: |
           set +e
-          semgrep scan \
+          semgrep ci \
             --config p/security-audit \
             --config p/owasp-top-ten \
             --config p/javascript \
             --config p/python \
-            --sarif --output semgrep.sarif --error .
+            --sarif --output semgrep.sarif
           scan_status=$?
           echo "exit_code=$scan_status" >> "$GITHUB_OUTPUT"
           test -s semgrep.sarif
