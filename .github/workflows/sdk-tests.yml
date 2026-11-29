@@ -18,7 +18,7 @@ jobs:
   test-nodejs-sdk:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -37,6 +37,17 @@ jobs:
           cd sdks/nodejs
           npm run build
       
+      - name: Generate ephemeral administrator credentials
+        run: |
+          USERNAME="ci-admin"
+          PASSWORD="$(openssl rand -hex 24)"
+          {
+            echo "LOCALCLOUD_USER=$USERNAME"
+            echo "LOCALCLOUD_PASS=$PASSWORD"
+            echo "LCB_BOOTSTRAP_ADMIN_USERNAME=$USERNAME"
+            echo "LCB_BOOTSTRAP_ADMIN_PASSWORD=$PASSWORD"
+          } >> "$GITHUB_ENV"
+
       - name: Start Local Cloud backend
         run: |
           cd backend
@@ -47,16 +58,14 @@ jobs:
         run: |
           cd examples/apps/nodejs-example
           npm install
-          LOCALCLOUD_URL=http://localhost:3001/api LOCALCLOUD_USER=admin LOCALCLOUD_PASS=admin npm start
+          LOCALCLOUD_URL=http://localhost:3001/api npm start
         env:
           LOCALCLOUD_URL: http://localhost:3001/api
-          LOCALCLOUD_USER: admin
-          LOCALCLOUD_PASS: admin
 
   test-python-sdk:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -70,6 +79,17 @@ jobs:
           cd ../sdks/python
           pip install -e .
       
+      - name: Generate ephemeral administrator credentials
+        run: |
+          USERNAME="ci-admin"
+          PASSWORD="$(openssl rand -hex 24)"
+          {
+            echo "LOCALCLOUD_USER=$USERNAME"
+            echo "LOCALCLOUD_PASS=$PASSWORD"
+            echo "LCB_BOOTSTRAP_ADMIN_USERNAME=$USERNAME"
+            echo "LCB_BOOTSTRAP_ADMIN_PASSWORD=$PASSWORD"
+          } >> "$GITHUB_ENV"
+
       - name: Start Local Cloud backend
         run: |
           cd backend
@@ -89,7 +109,7 @@ jobs:
   test-widget-sdk:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       
       - name: Setup Node.js
         uses: actions/setup-node@v4
