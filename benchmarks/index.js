@@ -52,7 +52,7 @@ class BenchmarkRunner {
     // Internal V1 performance scope: backup/snapshot operations only.
     // KV CRUD, queues and function execution are not yet part of the supported
     // API surface for this initial internal release.
-    console.log(chalk.cyan('\\n📊 Running Backup/Snapshot Benchmarks...'));
+    console.log(chalk.cyan('\n📊 Running Backup/Snapshot Benchmarks...'));
     const snapshotBenchmark = new SnapshotBenchmark(API_BASE);
     this.results.benchmarks.snapshots = await snapshotBenchmark.run();
     this.printResults('Backup/Snapshot', this.results.benchmarks.snapshots);
@@ -69,7 +69,7 @@ class BenchmarkRunner {
       }
     }
     if (failures.length > 0) {
-      throw new Error(`Benchmark requests failed:\\n${failures.join('\\n')}`);
+      throw new Error(`Benchmark requests failed:\n${failures.join('\n')}`);
     }
 
     // Print summary
