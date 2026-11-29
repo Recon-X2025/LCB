@@ -72,6 +72,21 @@ export function registerBackupRoutes(fastify) {
     }
   });
   
+  // Verify the stored snapshot and uploaded-file payload before restore.
+  fastify.get('/api/backup/:backupId/verify', {
+    preHandler: [authMiddleware, requirePermission('backup', 'read')]
+  }, async (request, reply) => {
+    try {
+      const result = await backupManager.verifyBackup(request.params.backupId);
+      return reply.code(result.success ? 200 : 409).send(result);
+    } catch (err) {
+      return reply.code(400).send({
+        success: false,
+        error: err.message
+      });
+    }
+  });
+
   // Get RPO/RTO
   fastify.get('/api/backup/rpo-rto', {
     preHandler: [authMiddleware, requirePermission('backup', 'read')]
