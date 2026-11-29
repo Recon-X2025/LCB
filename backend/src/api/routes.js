@@ -761,27 +761,11 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
   fastify.post('/api/functions/run', {
     preHandler: [authMiddleware, requirePermission('functions', 'run')]
   }, async (request, reply) => {
-    const { functionName, params = {} } = request.body;
-    
-    if (!functionName) {
-      return reply.code(400).send({
-        error: 'functionName is required'
-      });
-    }
-    
-    try {
-      const result = await executeFunction(functionName, params);
-      return {
-        success: true,
-        ...result
-      };
-    } catch (err) {
-      return reply.code(500).send({
-        error: err.message
-      });
-    }
+    return reply.code(503).send({
+      error: 'Function execution is disabled in Internal V1 until an isolated runtime is available.'
+    });
   });
-  
+
   // Get function execution logs
   fastify.get('/api/functions/logs', async (request, reply) => {
     const { functionName, limit = 100 } = request.query;
@@ -1166,93 +1150,21 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
     fastify.post('/api/compute/functions', {
       preHandler: [authMiddleware, requirePermission('functions', 'create')]
     }, async (request, reply) => {
-      const { id, language, code, triggers, resourceLimits, filesystemRestrictions, runtime, timeout, memory } = request.body;
-      
-      if (!id || !code) {
-        return reply.code(400).send({
-          error: 'id and code are required'
-        });
-      }
-      
-      try {
-        const { author, changelog } = request.body;
-        
-        // Check if function already exists
-        const { existsSync } = await import('fs');
-        const { join } = await import('path');
-        const configPath = join('./functions', id, 'config.json');
-        const isUpdate = existsSync(configPath);
-        
-        const functionConfig = await functionRuntime.createFunction(id, {
-          language: language || 'javascript',
-          code,
-          triggers: triggers || [],
-          resourceLimits: resourceLimits || {},
-          filesystemRestrictions: filesystemRestrictions || [],
-          author: author || 'system',
-          changelog: changelog || (isUpdate ? 'Function updated' : 'Function created'),
-          runtime: runtime || null,
-          timeout: timeout || null,
-          memory: memory || null
-        });
-        
-        // Register triggers
-        if (triggers && triggers.length > 0) {
-          for (const trigger of triggers) {
-            switch (trigger.type) {
-              case 'http':
-                triggerManager.registerHTTPTrigger(id, trigger.path, trigger.method);
-                break;
-              case 'queue':
-                triggerManager.registerQueueTrigger(id, trigger.queueName);
-                break;
-              case 'cron':
-                triggerManager.registerCronTrigger(id, trigger.schedule);
-                break;
-              case 'kv-watch':
-                triggerManager.registerKVWatchTrigger(id, trigger.keyPattern);
-                break;
-            }
-          }
-        }
-        
-        return {
-          success: true,
-          function: functionConfig
-        };
-      } catch (err) {
-        return reply.code(500).send({
-          error: err.message
-        });
-      }
+      return reply.code(503).send({
+        error: 'Function management is deferred in Internal V1 until an isolated runtime is available.'
+      });
     });
-    
-    // Execute function
+
+        // Execute function
     fastify.post('/api/compute/functions/:functionId/execute', {
       preHandler: [authMiddleware, requirePermission('functions', 'run')]
     }, async (request, reply) => {
-      const { functionId } = request.params;
-      const { params = {} } = request.body;
-      
-      // Create execution context with user/tenant info
-      const context = {
-        tenant: request.user?.tenant || 'default',
-        userId: request.user?.id,
-        username: request.user?.username,
-        role: request.user?.role
-      };
-      
-      try {
-        const result = await functionRuntime.executeFunction(functionId, params, context);
-        return result;
-      } catch (err) {
-        return reply.code(500).send({
-          error: err.message
-        });
-      }
+      return reply.code(503).send({
+        error: 'Function execution is disabled in Internal V1 until an isolated runtime is available.'
+      });
     });
-    
-    // Get all functions
+
+        // Get all functions
     fastify.get('/api/compute/functions', {
       preHandler: [authMiddleware, requirePermission('functions', 'get')]
     }, async (request, reply) => {
