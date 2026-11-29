@@ -1,5 +1,5 @@
 import { getAllServices, startService, stopService } from '../core/service-loader.js';
-import { executeFunction, getAllFunctions, getFunctionLogs } from '../core/function-engine.js';
+import { getAllFunctions, getFunctionLogs } from '../core/function-engine.js';
 import { getStorageManager } from '../core/storage/StorageManager.js';
 import { getClusterManager } from '../cluster/ClusterManager.js';
 import { getPluginRegistry } from '../plugins/PluginRegistry.js';
@@ -762,7 +762,8 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
     preHandler: [authMiddleware, requirePermission('functions', 'run')]
   }, async (request, reply) => {
     return reply.code(503).send({
-      error: 'Function execution is disabled in Internal V1 until an isolated runtime is available.'
+      error: 'Function execution is disabled in Internal V1 until an isolated runtime is available.',
+      requestId: request.id
     });
   });
 
@@ -1151,7 +1152,8 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
       preHandler: [authMiddleware, requirePermission('functions', 'create')]
     }, async (request, reply) => {
       return reply.code(503).send({
-        error: 'Function management is deferred in Internal V1 until an isolated runtime is available.'
+        error: 'Function management is deferred in Internal V1 until an isolated runtime is available.',
+        requestId: request.id
       });
     });
 
