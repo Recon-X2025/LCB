@@ -148,7 +148,7 @@ export class SnapshotManager {
    */
   async verifySnapshot(snapshotId) {
     await this.initialize();
-    if (!/^snapshot-\\d+-[a-f0-9]{8}$/.test(snapshotId || '')) {
+    if (!/^snapshot-\d+-[a-f0-9]{8}$/.test(snapshotId || '')) {
       return { valid: false, reason: 'Invalid snapshot identifier' };
     }
 
