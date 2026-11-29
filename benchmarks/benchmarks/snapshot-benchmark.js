@@ -101,21 +101,25 @@ export class SnapshotBenchmark {
   }
 
   async benchmarkListSnapshots(count) {
-    // Create multiple snapshots
+    // Create multiple snapshots outside the timed list operation.
+    let errors = 0;
     for (let i = 0; i < count; i++) {
-      await apiFetch(`${this.apiBase}/sync/snapshots/create`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          name: `benchmark-list-${i}-${Date.now()}`,
-          includeKV: true
-        })
-      }).catch(() => {});
+      try {
+        await apiFetch(`${this.apiBase}/sync/snapshots/create`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            name: `benchmark-list-${i}-${Date.now()}`,
+            includes: { kv: true }
+          })
+        });
+      } catch (err) {
+        errors++;
+      }
     }
 
     const start = Date.now();
-    let errors = 0;
 
     try {
       const response = await apiFetch(`${this.apiBase}/sync/snapshots`, {
