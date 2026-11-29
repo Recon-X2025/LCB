@@ -26,7 +26,8 @@ export default defineConfig({
       'tests/policy-engine.v1.test.js',
       'tests/policy-enforcement.v1.test.js',
       'tests/multi-language-runtime.test.js',
-    'tests/backup-manager.v1.test.js'
+    'tests/backup-manager.v1.test.js',
+    'tests/service-loader.v1.test.js'
     ],
     exclude: ['node_modules', 'dist'],
     testTimeout: 10000,
