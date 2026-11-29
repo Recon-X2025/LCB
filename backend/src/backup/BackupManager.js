@@ -39,7 +39,9 @@ async function directorySize(directory) {
 }
 
 async function directoryChecksum(directory) {
-  if (!existsSync(directory)) return null;
+  if (!existsSync(directory)) {
+    return null;
+  }
 
   const hash = createHash('sha256');
   async function walk(current, relative = '') {
@@ -49,7 +51,7 @@ async function directoryChecksum(directory) {
       const fullPath = join(current, entry.name);
       const relativePath = relative ? `${relative}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
-        hash.update(`dir:${relativePath}\\n`);
+        hash.update(`dir:${relativePath}\n`);
         await walk(fullPath, relativePath);
       } else if (entry.isFile()) {
         hash.update(`file:${relativePath}\\n`);
