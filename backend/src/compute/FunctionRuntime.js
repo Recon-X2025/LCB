@@ -703,6 +703,7 @@ ${userCode}
         compileProcess.on('error', (err) => {
           reject(new Error(`Rust compiler not found: ${err.message}`));
         });
+      }).catch(reject);
       } catch (err) {
         reject(err);
       }
