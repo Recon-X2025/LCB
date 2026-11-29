@@ -467,8 +467,9 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
       // Set cookie
       reply.setCookie('sessionId', sessionId, {
         httpOnly: true,
-        secure: false, // Set to true in production with HTTPS
-        maxAge: 24 * 60 * 60 * 1000, // 24 hours
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 24 * 60 * 60, // 24 hours in seconds
         path: '/'
       });
       
