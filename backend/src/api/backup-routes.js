@@ -9,10 +9,6 @@ import { authMiddleware, requirePermission } from '../auth/AuthMiddleware.js';
 export function registerBackupRoutes(fastify) {
   const backupManager = getBackupManager();
   
-  backupManager.initialize().catch(err => {
-    console.error('Failed to initialize backup manager:', err);
-  });
-  
   // Create backup
   fastify.post('/api/backup', {
     preHandler: [authMiddleware, requirePermission('backup', 'write')]
@@ -64,11 +60,10 @@ export function registerBackupRoutes(fastify) {
     try {
       const { backupId } = request.params;
       const result = await backupManager.restoreBackup(backupId, request.body);
-      
-      return {
-        success: true,
-        ...result
-      };
+      if (!result.success) {
+        return reply.code(500).send(result);
+      }
+      return result;
     } catch (err) {
       return reply.code(400).send({
         success: false,
@@ -92,26 +87,6 @@ export function registerBackupRoutes(fastify) {
       };
     } catch (err) {
       return reply.code(500).send({
-        success: false,
-        error: err.message
-      });
-    }
-  });
-  
-  // Enable replication
-  fastify.post('/api/backup/replication/enable', {
-    preHandler: [authMiddleware, requirePermission('backup', 'write')]
-  }, async (request, reply) => {
-    try {
-      const { regions } = request.body;
-      const result = await backupManager.enableReplication(regions);
-      
-      return {
-        success: true,
-        ...result
-      };
-    } catch (err) {
-      return reply.code(400).send({
         success: false,
         error: err.message
       });
