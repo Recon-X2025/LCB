@@ -12,6 +12,12 @@ let storage = null;
 let filesBasePath = null;
 let fastifyInstance = null;
 
+function toPublicMetadata(metadata) {
+  const result = { ...metadata };
+  delete result.path;
+  return result;
+}
+
 function isSafeName(value) {
   return typeof value === 'string' &&
     value.length > 0 &&
@@ -99,7 +105,7 @@ export function registerRoutes(fastify) {
       
       const content = await readFile(filePath, 'utf-8');
       
-      const { path: internalPath, ...publicMetadata } = metadata;
+      const publicMetadata = toPublicMetadata(metadata);
       return {
         filename,
         content,
@@ -176,8 +182,15 @@ export function registerRoutes(fastify) {
   // List all files
   fastify.get('/api/file-storage', { preHandler: [authMiddleware, requirePermission('file-storage', 'get')] }, async (request, reply) => {
     try {
-      // Simplified - would need to scan storage in production
-      return { files: [], message: 'File listing not fully implemented' };
+      const keys = await storage.list('file:');
+      const files = [];
+      for (const key of keys) {
+        const metadata = await storage.get(key);
+        if (metadata) {
+          files.push(toPublicMetadata(metadata));
+        }
+      }
+      return { files };
     } catch (err) {
       return reply.code(500).send({
         error: err.message
@@ -251,8 +264,7 @@ export function registerRoutes(fastify) {
         const bucketKey = `bucket:${bucketName}`;
         const bucket = await storage.get(bucketKey);
         if (bucket && isSafeName(bucketName)) {
-          const { path: internalPath, ...publicBucket } = bucket;
-          buckets.push(publicBucket);
+          buckets.push(toPublicMetadata(bucket));
         }
       }
       
@@ -351,7 +363,7 @@ export function registerRoutes(fastify) {
       
       const fileContent = await readFile(filePath);
       
-      const { path: internalPath, ...publicMetadata } = fileMetadata;
+      const publicMetadata = toPublicMetadata(fileMetadata);
       return {
         fileName,
         bucket: bucketName,
@@ -377,7 +389,8 @@ export async function start() {
   storage = {
     get: storageManager.get.bind(storageManager),
     set: storageManager.put.bind(storageManager),
-    delete: storageManager.delete.bind(storageManager)
+    delete: storageManager.delete.bind(storageManager),
+    list: storageManager.list.bind(storageManager)
   };
   
   // Initialize files directory
@@ -395,7 +408,7 @@ export async function start() {
   return {
     startedAt: new Date().toISOString(),
     status: 'running',
-    storage: 'sqlite',
+    storage: 'shared StorageManager',
   };
 }
 
