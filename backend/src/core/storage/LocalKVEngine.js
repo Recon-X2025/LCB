@@ -94,7 +94,9 @@ export class LocalKVEngine extends IStorageEngine {
     try {
       await unlink(legacyPath);
     } catch (err) {
-      if (err.code !== 'ENOENT') throw err;
+      if (err.code !== 'ENOENT') {
+        throw err;
+      }
     }
     await this.refreshKeysCache();
   }
