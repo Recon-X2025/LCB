@@ -76,9 +76,7 @@ export function registerRoutes(fastify) {
     const { prefix = '' } = request.query;
     
     try {
-      // For local-file adapter, we need to read directory
-      // For sqlite, we'd query the database
-      // This is a simplified implementation
+      // List only keys owned by this service from the shared storage engine
       const keys = await listKeys(prefix);
       return { keys, count: keys.length };
     } catch (err) {
@@ -103,7 +101,7 @@ async function listKeys(prefix = '') {
 export async function start() {
   console.log('🚀 Starting KV Store service...');
   
-  // Initialize storage with sqlite adapter for better performance
+  // Use the shared policy-enforced storage engine
   const storageManager = getStorageManager();
   await storageManager.initialize();
   storage = {
