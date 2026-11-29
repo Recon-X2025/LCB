@@ -19,7 +19,9 @@ const SNAPSHOT_ID_PATTERN = /^snapshot-\d+-[a-f0-9]{8}$/;
 const PRESERVED_PREFIXES = ['backup:'];
 
 async function directorySize(directory) {
-  if (!existsSync(directory)) return 0;
+  if (!existsSync(directory)) {
+    return 0;
+  }
 
   let total = 0;
   const entries = await readdir(directory, { withFileTypes: true });
