@@ -1157,16 +1157,17 @@ export async function registerRoutes(fastify, serviceRegistry, functionRuntime =
       });
     });
 
-        // Execute function
+    // Execute function
     fastify.post('/api/compute/functions/:functionId/execute', {
       preHandler: [authMiddleware, requirePermission('functions', 'run')]
     }, async (request, reply) => {
       return reply.code(503).send({
-        error: 'Function execution is disabled in Internal V1 until an isolated runtime is available.'
+        error: 'Function execution is disabled in Internal V1 until an isolated runtime is available.',
+        requestId: request.id
       });
     });
 
-        // Get all functions
+    // Get all functions
     fastify.get('/api/compute/functions', {
       preHandler: [authMiddleware, requirePermission('functions', 'get')]
     }, async (request, reply) => {
