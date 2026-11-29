@@ -5,16 +5,12 @@ on:
     branches: [ main, develop, phase-43-arm-packaging ]
     paths:
       - 'electron-app/**'
-      - 'backend/**'
       - 'frontend/**'
-      - '.github/workflows/ci-arm-build.yml'
   pull_request:
     branches: [ main, develop ]
     paths:
       - 'electron-app/**'
       - 'frontend/**'
-      - 'backend/package.json'
-      - 'pnpm-lock.yaml'
   workflow_dispatch:
 
 jobs:
