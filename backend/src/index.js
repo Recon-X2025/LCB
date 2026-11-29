@@ -80,6 +80,14 @@ console.log('✓ Identity store initialized');
 
 // Load application services needed by Internal V1 app lifecycle routes.
 const serviceRegistry = await loadServices();
+for (const serviceId of ['file-storage', 'kv-store']) {
+  try {
+    await startService(serviceId);
+    console.log(`✓ Internal V1 service started: ${serviceId}`);
+  } catch (err) {
+    console.warn(`Internal V1 service unavailable (${serviceId}): ${err.message}`);
+  }
+}
 
 // Function execution, triggers and plugin loading are intentionally not started
 // in Internal V1. Deferred function routes are unavailable until sandbox isolation
