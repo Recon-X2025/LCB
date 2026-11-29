@@ -149,15 +149,15 @@ jobs:
       - name: Run tests with coverage
         id: test
         run: |
-          pnpm --filter ${{ matrix.package }} test:coverage || pnpm --filter ${{ matrix.package }} test
+          pnpm --filter ${{ matrix.package }} test:coverage
 
       - name: Generate JUnit report
         if: always()
         run: |
           # Convert Vitest output to JUnit format
           mkdir -p test-results
-          pnpm --filter ${{ matrix.package }} test --reporter=junit --outputFile=test-results/${{ matrix.package }}-junit.xml || \
-          pnpm --filter ${{ matrix.package }} test --reporter=verbose || true
+          pnpm --filter ${{ matrix.package }} exec vitest run --reporter=junit --outputFile=test-results/${{ matrix.package }}-junit.xml || \
+          pnpm --filter ${{ matrix.package }} exec vitest run --reporter=verbose
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v4
@@ -429,7 +429,7 @@ jobs:
             --config p/owasp-top-ten \
             --config p/javascript \
             --config p/python \
-            --sarif --output semgrep.sarif .
+            --sarif --output semgrep.sarif --error .
           scan_status=$?
           echo "exit_code=$scan_status" >> "$GITHUB_OUTPUT"
           test -s semgrep.sarif
