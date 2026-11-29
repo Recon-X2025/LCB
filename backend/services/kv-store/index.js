@@ -117,7 +117,7 @@ export async function start() {
   return {
     startedAt: new Date().toISOString(),
     status: 'running',
-    storage: 'sqlite'
+    storage: 'shared StorageManager'
   };
 }
 
