@@ -67,6 +67,22 @@ export class LocalKVEngine extends IStorageEngine {
     }
   }
 
+  async batchPut(items) {
+    if (!Array.isArray(items)) {
+      throw new TypeError('batchPut expects an array of { key, value } items');
+    }
+    await Promise.all(items.map(({ key, value }) => this.put(key, value)));
+    return true;
+  }
+
+  async batchDelete(keys) {
+    if (!Array.isArray(keys)) {
+      throw new TypeError('batchDelete expects an array of keys');
+    }
+    const results = await Promise.all(keys.map((key) => this.delete(key)));
+    return results.every(Boolean);
+  }
+
   async get(key) {
     const filePath = this.getFilePath(key);
     
