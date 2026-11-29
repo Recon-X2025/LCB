@@ -55,8 +55,9 @@ if (cookieSecret && cookieSecret.length < 32) {
 await fastify.register(cookie, cookieSecret ? { secret: cookieSecret } : {});
 
 // Initialize cluster if enabled
+const clusterEnabled = config.cluster?.enabled === true && process.env.LCB_ENABLE_CLUSTER === 'true';
 let getClusterManager = null;
-if (config.cluster?.enabled) {
+if (clusterEnabled) {
   const clusterModule = await import('./cluster/ClusterManager.js');
   getClusterManager = clusterModule.getClusterManager;
   await clusterModule.initializeCluster({
@@ -203,7 +204,7 @@ try {
   startSystemMetricsCollection(5000); // Collect every 5 seconds
   
   // Start cluster metrics collection if cluster is enabled
-  if (config.cluster?.enabled) {
+  if (clusterEnabled && getClusterManager) {
     try {
       const clusterManager = getClusterManager();
       startClusterMetricsCollection(clusterManager, 10000); // Update every 10 seconds
