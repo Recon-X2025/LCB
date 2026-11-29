@@ -2,13 +2,11 @@ import { getStorageManager } from '../../src/core/storage/StorageManager.js';
 import { authMiddleware, requirePermission } from '../../src/auth/AuthMiddleware.js';
 
 let storage = null;
-let fastifyInstance = null;
 
 /**
  * Register API routes for kv-store service
  */
 export function registerRoutes(fastify) {
-  fastifyInstance = fastify;
   
   // Get value by key
   fastify.get('/api/kv-store/:key', { preHandler: [authMiddleware, requirePermission('kv-store', 'get')] }, async (request, reply) => {
@@ -128,7 +126,6 @@ export async function stop(instance) {
   console.log('🛑 Stopping KV Store service...');
   
   storage = null;
-  fastifyInstance = null;
   
   if (instance) {
     instance.status = 'stopped';
