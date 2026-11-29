@@ -146,20 +146,19 @@ pnpm build:installer:linux  # Linux only
 - **Linting**: ESLint + Prettier
 - **Package Manager**: pnpm workspaces
 
-## 📋 Phase Mapping
+## 🎯 Internal V1 Scope
 
-### Completed Phases (1-30)
+The first internal release is being narrowed to these core workflows:
 
-| Phase | Feature | Status |
-|-------|---------|--------|
-| 1-5 | Core Infrastructure | ✅ Complete |
-| 6-10 | Advanced Features | ✅ Complete |
-| 11-15 | Enterprise Features | ✅ Complete |
-| 16-20 | Operations | ✅ Complete |
-| 21-25 | Security & Compliance | ✅ Complete |
-| 26-30 | Enterprise Readiness | ✅ Complete |
+- Identity, login and role-based access
+- Container application lifecycle management
+- Storage and file/object access
+- Backup, restore and recovery verification
+- Basic health, resource and log monitoring
 
-See [MASTER_BLUEPRINT.md](./MASTER_BLUEPRINT.md) for detailed phase breakdown.
+The following areas are deferred until the core path is stable and reviewed: arbitrary function execution, federation, blockchain, IoT, CDN/edge, marketplace, billing, clustering and advanced multi-tenancy.
+
+The [MASTER_BLUEPRINT.md](./MASTER_BLUEPRINT.md) remains the broader roadmap; roadmap phase labels are not a statement of production readiness.
 
 ## 🔒 Security
 
