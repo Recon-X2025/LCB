@@ -19,8 +19,6 @@
     "build:electron:linux": "pnpm build:frontend && pnpm --filter electron-app build:linux"
   },
   "devDependencies": {
-    "pnpm": "^8.0.0",
     "prettier": "^3.0.0"
   }
 }
-
