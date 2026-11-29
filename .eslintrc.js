@@ -29,8 +29,7 @@ module.exports = {
       files: ['**/*.test.js', '**/*.spec.js'],
       env: {
         jest: true,
-        vitest: true,
-      },
+        },
     },
     {
       files: ['frontend/**/*.jsx', 'frontend/**/*.js'],

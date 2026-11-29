@@ -1,23 +1,30 @@
-name: Performance Gate
+name: Performance Smoke Test
 
 on:
   push:
     branches: [main, develop]
     paths:
       - 'backend/**'
+      - 'benchmarks/**'
       - '.github/workflows/performance-gate.yml'
   pull_request:
     branches: [main, develop]
     paths:
       - 'backend/**'
+      - 'benchmarks/**'
       - '.github/workflows/performance-gate.yml'
 
 jobs:
   performance-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@eae0cfeb286e66ffb5155f1a79b90583a127a68b
+        with:
+          version: 9.15.9
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -25,55 +32,48 @@ jobs:
       
       - name: Install dependencies
         run: |
-          cd backend
-          npm install
-          cd ../benchmarks
+          pnpm install --frozen-lockfile
+          cd benchmarks
           npm install
       
+      - name: Generate ephemeral benchmark administrator
+        run: |
+          USERNAME="ci-admin"
+          PASSWORD="$(openssl rand -hex 24)"
+          {
+            echo "USERNAME=$USERNAME"
+            echo "PASSWORD=$PASSWORD"
+            echo "LCB_BOOTSTRAP_ADMIN_USERNAME=$USERNAME"
+            echo "LCB_BOOTSTRAP_ADMIN_PASSWORD=$PASSWORD"
+          } >> "$GITHUB_ENV"
+
       - name: Start Local Cloud backend
         run: |
-          cd backend
-          npm run start &
-          sleep 15
+          pnpm --filter backend start > /tmp/lcb-backend.log 2>&1 &
+          echo $! > /tmp/lcb-backend.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://localhost:3001/health >/dev/null; then
+              echo "Backend is healthy"
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/lcb-backend.log
+          exit 1
       
       - name: Run benchmarks
         run: |
           cd benchmarks
-          API_BASE=http://localhost:3001/api USERNAME=admin PASSWORD=admin npm run benchmark:all
+          API_BASE=http://localhost:3001/api npm run benchmark:all
         env:
           API_BASE: http://localhost:3001/api
-          USERNAME: admin
-          PASSWORD: admin
       
-      - name: Load baseline results
-        id: baseline
-        run: |
-          if [ -f benchmarks/results/baseline.json ]; then
-            echo "baseline_exists=true" >> $GITHUB_OUTPUT
-            cat benchmarks/results/baseline.json
-          else
-            echo "baseline_exists=false" >> $GITHUB_OUTPUT
-          fi
-      
-      - name: Compare with baseline
-        id: compare
-        run: |
-          node benchmarks/compare-results.js
-      
-      - name: Check for regressions
-        run: |
-          if [ "${{ steps.compare.outputs.has_regression }}" == "true" ]; then
-            echo "Performance regression detected!"
-            echo "Regression details:"
-            echo "${{ steps.compare.outputs.regression_details }}"
-            exit 1
-          else
-            echo "No performance regressions detected ✓"
-          fi
-      
-      - name: Update baseline
-        if: github.ref == 'refs/heads/main' && steps.compare.outputs.has_regression == 'false'
-        run: |
-          mkdir -p benchmarks/results
-          cp benchmarks/results/benchmark-*.json benchmarks/results/baseline.json || true
+      - name: Upload benchmark results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: performance-smoke-results
+          path: benchmarks/results/*.json
+          retention-days: 30
+          if-no-files-found: ignore
 

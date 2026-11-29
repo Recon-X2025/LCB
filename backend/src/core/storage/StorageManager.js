@@ -16,7 +16,12 @@ export class StorageManager {
     this.currentEngine = null;
     this.engineType = null;
     this.configPath = join(__dirname, '../../../config.json');
-    this.config = null;
+    this.config = {
+      storage: {
+        engine: 'local-kv',
+        options: { basePath: './data/kv-storage', binaryMode: false }
+      }
+    };
     this.listeners = new Set(); // For hot-swap notifications
     this.tierMetadata = new Map(); // key -> { tier, lastAccessed, size }
     this.tiers = ['hot', 'warm', 'cold', 'archive']; // Storage tiers
@@ -92,6 +97,17 @@ export class StorageManager {
    * Initialize storage manager with engine from config
    */
   async initialize(keyStorage = null) {
+    // Initialization is shared by auth, policy and API services. Repeated calls
+    // must not recreate the engine or migrate/close the active store.
+    if (this.currentEngine) {
+      if (keyStorage && !this.keyStorage) {
+        const { EncryptedStorage } = await import('../../crypto/EncryptedStorage.js');
+        this.currentEngine = new EncryptedStorage(this.currentEngine, keyStorage);
+        this.keyStorage = keyStorage;
+      }
+      return this.currentEngine;
+    }
+
     await this.loadConfig();
     const engineType = this.config.storage.engine;
     const options = this.config.storage.options || {};
@@ -219,20 +235,13 @@ export class StorageManager {
       throw new Error('Storage engine not initialized');
     }
     
-    // Policy enforcement for storage access
+    // Policy enforcement is fail-closed: infrastructure errors do not authorize writes.
     const tenant = options.tenant || 'default';
-    try {
-      const { enforceStoragePolicy } = await import('../policy/PolicyEnforcement.js');
-      await enforceStoragePolicy(tenant, 'put', { type: 'storage', key }, {
-        user: options.user || {},
-        tenant
-      });
-    } catch (err) {
-      if (err.message.includes('denied by policy')) {
-        throw err;
-      }
-      // Fail open on policy errors
-    }
+    const { enforceStoragePolicy } = await import('../../policy/PolicyEnforcement.js');
+    await enforceStoragePolicy(tenant, 'put', { type: 'storage', key }, {
+      user: options.user || {},
+      tenant
+    });
     
     const tier = options.tier || this.determineTier(key, value);
     const result = await this.currentEngine.put(key, value);
@@ -314,6 +323,60 @@ export class StorageManager {
     return usage;
   }
 
+  async batchPut(items, options = {}) {
+    if (!this.currentEngine) {
+      throw new Error('Storage engine not initialized');
+    }
+    if (!Array.isArray(items)) {
+      throw new TypeError('batchPut expects an array of { key, value } items');
+    }
+
+    const tenant = options.tenant || 'default';
+    const { enforceStoragePolicy } = await import('../../policy/PolicyEnforcement.js');
+    await Promise.all(items.map(({ key }) =>
+      enforceStoragePolicy(tenant, 'put', { type: 'storage', key }, {
+        user: options.user || {},
+        tenant
+      })
+    ));
+
+    const result = await this.currentEngine.batchPut(items);
+    for (const { key, value } of items) {
+      this.tierMetadata.set(key, {
+        tier: options.tier || this.determineTier(key, value),
+        lastAccessed: Date.now(),
+        size: JSON.stringify(value).length,
+        createdAt: this.tierMetadata.get(key)?.createdAt || Date.now(),
+        updatedAt: Date.now()
+      });
+    }
+    return result;
+  }
+
+  async batchDelete(keys, options = {}) {
+    if (!this.currentEngine) {
+      throw new Error('Storage engine not initialized');
+    }
+    if (!Array.isArray(keys)) {
+      throw new TypeError('batchDelete expects an array of keys');
+    }
+
+    const tenant = options.tenant || 'default';
+    const { enforceStoragePolicy } = await import('../../policy/PolicyEnforcement.js');
+    await Promise.all(keys.map((key) =>
+      enforceStoragePolicy(tenant, 'delete', { type: 'storage', key }, {
+        user: options.user || {},
+        tenant
+      })
+    ));
+
+    const result = await this.currentEngine.batchDelete(keys);
+    for (const key of keys) {
+      this.tierMetadata.delete(key);
+    }
+    return result;
+  }
+
   async get(key) {
     if (!this.currentEngine) {
       throw new Error('Storage engine not initialized');
@@ -331,11 +394,21 @@ export class StorageManager {
     return value;
   }
 
-  async delete(key) {
+  async delete(key, options = {}) {
     if (!this.currentEngine) {
       throw new Error('Storage engine not initialized');
     }
-    return this.currentEngine.delete(key);
+    const tenant = options.tenant || 'default';
+    const { enforceStoragePolicy } = await import('../../policy/PolicyEnforcement.js');
+    await enforceStoragePolicy(tenant, 'delete', { type: 'storage', key }, {
+      user: options.user || {},
+      tenant
+    });
+    const result = await this.currentEngine.delete(key);
+    if (result) {
+      this.tierMetadata.delete(key);
+    }
+    return result;
   }
 
   async list(prefix = '') {

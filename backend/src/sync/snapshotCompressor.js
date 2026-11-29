@@ -2,7 +2,7 @@
  * Snapshot Compressor - Creates compressed and encrypted snapshot files
  */
 
-import { createWriteStream, createReadStream, readFile, writeFile, mkdir } from 'fs/promises';
+import { mkdir, rm, stat, writeFile } from 'fs/promises';
 import { join } from 'path';
 import { createGzip } from 'zlib';
 import { pipeline } from 'stream/promises';
@@ -23,7 +23,6 @@ export class SnapshotCompressor {
   constructor() {
     this.snapshotsPath = './data/snapshots';
     this.keyStorage = null;
-    this.asyncFS = getAsyncFileSystem();
   }
 
   /**
@@ -230,9 +229,9 @@ export class SnapshotCompressor {
       const metadataFile = join(tempDir, 'metadata.json');
       const dataFile = join(tempDir, 'snapshot.json');
       
-      await this.asyncFS.batchWrite([
-        { path: metadataFile, content: JSON.stringify(metadata, null, 2) },
-        { path: dataFile, content: JSON.stringify(snapshotData, null, 2) }
+      await Promise.all([
+        writeFile(metadataFile, JSON.stringify(metadata, null, 2), 'utf-8'),
+        writeFile(dataFile, JSON.stringify(snapshotData, null, 2), 'utf-8')
       ]);
 
       // Create archive data
@@ -250,13 +249,13 @@ export class SnapshotCompressor {
       const encrypted = encryption.encryptToString(compressed.toString('base64'));
 
       // Write encrypted snapshot file using async file system
-      await this.asyncFS.write(snapshotFile, encrypted, 'utf-8');
+      await writeFile(snapshotFile, encrypted, 'utf-8');
 
       // Calculate checksum
       const checksum = createHash('sha256').update(encrypted).digest('hex');
 
       // Get file size
-      const stats = await (await import('fs/promises')).stat(snapshotFile);
+      const stats = await stat(snapshotFile);
       const size = stats.size;
 
       // Update metadata with size and checksum

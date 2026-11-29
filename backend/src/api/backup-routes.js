@@ -9,10 +9,6 @@ import { authMiddleware, requirePermission } from '../auth/AuthMiddleware.js';
 export function registerBackupRoutes(fastify) {
   const backupManager = getBackupManager();
   
-  backupManager.initialize().catch(err => {
-    console.error('Failed to initialize backup manager:', err);
-  });
-  
   // Create backup
   fastify.post('/api/backup', {
     preHandler: [authMiddleware, requirePermission('backup', 'write')]
@@ -64,11 +60,10 @@ export function registerBackupRoutes(fastify) {
     try {
       const { backupId } = request.params;
       const result = await backupManager.restoreBackup(backupId, request.body);
-      
-      return {
-        success: true,
-        ...result
-      };
+      if (!result.success) {
+        return reply.code(500).send(result);
+      }
+      return result;
     } catch (err) {
       return reply.code(400).send({
         success: false,
@@ -77,6 +72,21 @@ export function registerBackupRoutes(fastify) {
     }
   });
   
+  // Verify the stored snapshot and uploaded-file payload before restore.
+  fastify.get('/api/backup/:backupId/verify', {
+    preHandler: [authMiddleware, requirePermission('backup', 'read')]
+  }, async (request, reply) => {
+    try {
+      const result = await backupManager.verifyBackup(request.params.backupId);
+      return reply.code(result.success ? 200 : 409).send(result);
+    } catch (err) {
+      return reply.code(400).send({
+        success: false,
+        error: err.message
+      });
+    }
+  });
+
   // Get RPO/RTO
   fastify.get('/api/backup/rpo-rto', {
     preHandler: [authMiddleware, requirePermission('backup', 'read')]
@@ -92,26 +102,6 @@ export function registerBackupRoutes(fastify) {
       };
     } catch (err) {
       return reply.code(500).send({
-        success: false,
-        error: err.message
-      });
-    }
-  });
-  
-  // Enable replication
-  fastify.post('/api/backup/replication/enable', {
-    preHandler: [authMiddleware, requirePermission('backup', 'write')]
-  }, async (request, reply) => {
-    try {
-      const { regions } = request.body;
-      const result = await backupManager.enableReplication(regions);
-      
-      return {
-        success: true,
-        ...result
-      };
-    } catch (err) {
-      return reply.code(400).send({
         success: false,
         error: err.message
       });

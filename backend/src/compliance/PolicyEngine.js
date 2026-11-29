@@ -12,6 +12,7 @@ export class PolicyEngine {
     this.auditLogger = null;
     this.currentProfile = null;
     this.rules = [];
+    this.initialized = false;
     this.enforcementHooks = {
       storage: [],
       logging: [],
@@ -23,6 +24,8 @@ export class PolicyEngine {
    * Initialize policy engine
    */
   async initialize() {
+    if (this.initialized) return;
+
     this.storageManager = getStorageManager();
     await this.storageManager.initialize();
     this.auditLogger = getAuditLogger();
@@ -39,6 +42,7 @@ export class PolicyEngine {
       await this.loadProfileRules('default');
     }
 
+    this.initialized = true;
     console.log('✓ Policy engine initialized with profile:', this.currentProfile);
   }
 

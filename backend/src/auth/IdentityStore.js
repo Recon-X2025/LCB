@@ -20,7 +20,33 @@ export class IdentityStore {
     
     // Load users from storage
     await this.loadUsers();
-    
+
+    // Bootstrap the first administrator only from explicitly supplied environment
+    // credentials. Never ship or assume a default username/password.
+    const bootstrapUsername = process.env.LCB_BOOTSTRAP_ADMIN_USERNAME;
+    const bootstrapPassword = process.env.LCB_BOOTSTRAP_ADMIN_PASSWORD;
+    if (this.users.size === 0 && (bootstrapUsername || bootstrapPassword)) {
+      if (!bootstrapUsername || !bootstrapPassword) {
+        throw new Error('Both LCB_BOOTSTRAP_ADMIN_USERNAME and LCB_BOOTSTRAP_ADMIN_PASSWORD are required');
+      }
+      if (bootstrapPassword.length < 16) {
+        throw new Error('LCB_BOOTSTRAP_ADMIN_PASSWORD must contain at least 16 characters');
+      }
+      await this.createUser({
+        username: bootstrapUsername,
+        password: bootstrapPassword,
+        role: ROLES.ADMIN,
+        tenant: 'default'
+      });
+      delete process.env.LCB_BOOTSTRAP_ADMIN_USERNAME;
+      delete process.env.LCB_BOOTSTRAP_ADMIN_PASSWORD;
+      console.info('Initial administrator bootstrapped from environment credentials');
+    } else if (this.users.size > 0) {
+      // Ignore and clear bootstrap variables once an identity store already exists.
+      delete process.env.LCB_BOOTSTRAP_ADMIN_USERNAME;
+      delete process.env.LCB_BOOTSTRAP_ADMIN_PASSWORD;
+    }
+
     console.log('✓ Identity store initialized');
   }
 
@@ -163,8 +189,12 @@ export class IdentityStore {
       user.external_id = external_id;
       user.provider = provider;
       user.last_login = new Date().toISOString();
-      if (email) user.email = email;
-      if (name) user.name = name;
+      if (email) {
+        user.email = email;
+      }
+      if (name) {
+        user.name = name;
+      }
       await this.saveUsers();
     } else {
       // Create new user

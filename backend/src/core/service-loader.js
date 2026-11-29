@@ -12,6 +12,9 @@ const __dirname = dirname(__filename);
  */
 const serviceRegistry = new Map();
 
+// Only storage services are loaded in Internal V1. Messaging and arbitrary
+// function-runner services remain deferred until separately reviewed.
+
 /**
  * Load all services from the services directory
  */
@@ -22,42 +25,42 @@ export async function loadServices() {
     const entries = await readdir(servicesPath, { withFileTypes: true });
     
     for (const entry of entries) {
-      if (entry.isDirectory()) {
-        const servicePath = join(servicesPath, entry.name);
-        const serviceJsonPath = join(servicePath, 'service.json');
-        const serviceIndexPath = join(servicePath, 'index.js');
-        
-        try {
-          // Check if service.json exists
-          const serviceJsonStat = await stat(serviceJsonPath);
-          const serviceIndexStat = await stat(serviceIndexPath);
-          
-          if (serviceJsonStat.isFile() && serviceIndexStat.isFile()) {
-            // Load service metadata
-            const serviceJsonContent = await readFile(serviceJsonPath, 'utf-8');
-            const metadata = JSON.parse(serviceJsonContent);
-            
-            // Load service module
-            const serviceModule = await import(`file://${serviceIndexPath}`);
-            
-            const service = {
-              id: entry.name,
-              metadata,
-              path: servicePath,
-              module: serviceModule,
-              status: 'stopped',
-              instance: null
-            };
-            
-            serviceRegistry.set(entry.name, service);
-            console.log(`✓ Loaded service: ${entry.name} (${metadata.name})`);
-          }
-        } catch (err) {
-          console.warn(`⚠ Skipping ${entry.name}: ${err.message}`);
+      if (!entry.isDirectory()) continue;
+      if (!['file-storage', 'kv-store'].includes(entry.name)) {
+        console.info(`Skipping deferred service in Internal V1: ${entry.name}`);
+        continue;
+      }
+
+      const servicePath = join(servicesPath, entry.name);
+      const serviceJsonPath = join(servicePath, 'service.json');
+      const serviceIndexPath = join(servicePath, 'index.js');
+
+      try {
+        const serviceJsonStat = await stat(serviceJsonPath);
+        const serviceIndexStat = await stat(serviceIndexPath);
+
+        if (serviceJsonStat.isFile() && serviceIndexStat.isFile()) {
+          const serviceJsonContent = await readFile(serviceJsonPath, 'utf-8');
+          const metadata = JSON.parse(serviceJsonContent);
+          const serviceModule = await import(`file://${serviceIndexPath}`);
+
+          const service = {
+            id: entry.name,
+            metadata,
+            path: servicePath,
+            module: serviceModule,
+            status: 'stopped',
+            instance: null
+          };
+
+          serviceRegistry.set(entry.name, service);
+          console.log(`✓ Loaded service: ${entry.name} (${metadata.name})`);
         }
+      } catch (err) {
+        console.warn(`⚠ Skipping ${entry.name}: ${err.message}`);
       }
     }
-    
+
     return serviceRegistry;
   } catch (err) {
     console.error('Error loading services:', err);

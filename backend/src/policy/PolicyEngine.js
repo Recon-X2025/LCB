@@ -18,7 +18,9 @@ export class PolicyEngine extends EventEmitter {
    * Initialize policy engine
    */
   async initialize() {
-    if (this.initialized) return;
+    if (this.initialized) {
+      return;
+    }
 
     this.storageManager = getStorageManager();
     await this.storageManager.initialize();
@@ -128,9 +130,15 @@ export class PolicyEngine extends EventEmitter {
   parseValue(value) {
     value = value.trim();
     
-    if (value === 'true') return true;
-    if (value === 'false') return false;
-    if (value === 'null') return null;
+    if (value === 'true') {
+      return true;
+    }
+    if (value === 'false') {
+      return false;
+    }
+    if (value === 'null') {
+      return null;
+    }
     
     // String
     if ((value.startsWith('"') && value.endsWith('"')) ||
@@ -348,9 +356,10 @@ export class PolicyEngine extends EventEmitter {
         return String(args[0]).startsWith(String(args[1]));
       case 'endsWith':
         return String(args[0]).endsWith(String(args[1]));
-      case 'matches':
+      case 'matches': {
         const regex = new RegExp(String(args[1]));
         return regex.test(String(args[0]));
+      }
       case 'in':
         return Array.isArray(args[1]) && args[1].includes(args[0]);
       default:
@@ -423,6 +432,31 @@ export class PolicyEngine extends EventEmitter {
   }
 
   /**
+   * Load policy assignments and their source for a tenant.
+   */
+  async loadTenantPolicies(tenant) {
+    const storedIds = await this.storageManager.get(`policy:tenant:${tenant}`);
+    const policyIds = Array.isArray(storedIds) ? storedIds : [];
+    this.tenantPolicies.set(tenant, policyIds);
+
+    for (const policyId of policyIds) {
+      if (this.policies.has(policyId)) {
+        continue;
+      }
+
+      const storedPolicy = await this.storageManager.get(`policy:${policyId}`);
+      if (!storedPolicy?.source) {
+        throw new Error(`Assigned policy ${policyId} is missing or has no source`);
+      }
+
+      const compiled = this.compilePolicy(policyId, storedPolicy.source);
+      if (!compiled.success) {
+        throw new Error(`Stored policy ${policyId} could not be compiled: ${compiled.error}`);
+      }
+    }
+  }
+
+  /**
    * Check if action is allowed
    */
   async checkAccess(tenant, action, resource, context = {}) {
@@ -457,7 +491,9 @@ export class PolicyEngine extends EventEmitter {
 
     for (const policyId of policyIds) {
       const policy = this.policies.get(policyId);
-      if (!policy) continue;
+      if (!policy) {
+        continue;
+      }
 
       const results = await this.evaluate(policyId, input, {});
       

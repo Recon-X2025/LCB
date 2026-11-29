@@ -2,12 +2,9 @@
  * Benchmark Runner - Main entry point
  */
 
-import { KVBenchmark } from './benchmarks/kv-benchmark.js';
-import { QueueBenchmark } from './benchmarks/queue-benchmark.js';
-import { FunctionBenchmark } from './benchmarks/function-benchmark.js';
-import { SnapshotBenchmark } from './benchmarks/snapshot-benchmark.js';
+import { BackupBenchmark } from './backup-benchmark.js';
 import chalk from 'chalk';
-import { writeFile } from 'fs/promises';
+import { mkdir, writeFile } from 'fs/promises';
 import { join } from 'path';
 
 const API_BASE = process.env.API_BASE || 'http://localhost:3001/api';
@@ -33,7 +30,19 @@ class BenchmarkRunner {
         })
       });
       if (response.ok) {
-        console.log(chalk.green('✓ Authenticated'));
+        const setCookie = response.headers.get('set-cookie');
+        if (!setCookie) {
+          throw new Error('Login succeeded but no session cookie was returned');
+        }
+        const sessionCookie = setCookie.split(';', 1)[0];
+        const sessionCheck = await fetch(`${API_BASE}/auth/me`, {
+          headers: { Cookie: sessionCookie }
+        });
+        if (!sessionCheck.ok) {
+          throw new Error(`Login cookie rejected by /auth/me (HTTP ${sessionCheck.status})`);
+        }
+        process.env.BENCHMARK_SESSION_COOKIE = sessionCookie;
+        console.log(chalk.green('✓ Authenticated and session cookie verified'));
         return true;
       }
     } catch (err) {
@@ -47,32 +56,27 @@ class BenchmarkRunner {
 
     await this.authenticate();
 
-    // KV Benchmark
-    console.log(chalk.cyan('\n📊 Running KV Store Benchmarks...'));
-    const kvBenchmark = new KVBenchmark(API_BASE);
-    this.results.benchmarks.kv = await kvBenchmark.run();
-    this.printResults('KV Store', this.results.benchmarks.kv);
+    // Internal V1 performance scope: full local backup, restore and list operations.
+    console.log(chalk.cyan('\n📊 Running Backup Benchmarks...'));
+    const backupBenchmark = new BackupBenchmark(API_BASE);
+    this.results.benchmarks.backups = await backupBenchmark.run();
+    this.printResults('Backup', this.results.benchmarks.backups);
 
-    // Queue Benchmark
-    console.log(chalk.cyan('\n📊 Running Queue Benchmarks...'));
-    const queueBenchmark = new QueueBenchmark(API_BASE);
-    this.results.benchmarks.queue = await queueBenchmark.run();
-    this.printResults('Queue', this.results.benchmarks.queue);
-
-    // Function Benchmark
-    console.log(chalk.cyan('\n📊 Running Function Benchmarks...'));
-    const functionBenchmark = new FunctionBenchmark(API_BASE);
-    this.results.benchmarks.functions = await functionBenchmark.run();
-    this.printResults('Functions', this.results.benchmarks.functions);
-
-    // Snapshot Benchmark
-    console.log(chalk.cyan('\n📊 Running Snapshot Benchmarks...'));
-    const snapshotBenchmark = new SnapshotBenchmark(API_BASE);
-    this.results.benchmarks.snapshots = await snapshotBenchmark.run();
-    this.printResults('Snapshots', this.results.benchmarks.snapshots);
-
-    // Save results
+    // Save results even when an operation failed so the failure is diagnosable.
     await this.saveResults();
+
+    const failures = [];
+    for (const [benchmarkName, benchmarkResults] of Object.entries(this.results.benchmarks)) {
+      for (const [testName, metrics] of Object.entries(benchmarkResults)) {
+        if (metrics.errors > 0) {
+          const details = metrics.failure || (metrics.failures || []).slice(0, 3).join('; ');
+          failures.push(`${benchmarkName}/${testName}: ${metrics.errors} failed request(s)${details ? ` — ${details}` : ''}`);
+        }
+      }
+    }
+    if (failures.length > 0) {
+      throw new Error(`Benchmark requests failed:\n${failures.join('\n')}`);
+    }
 
     // Print summary
     this.printSummary();
@@ -97,6 +101,14 @@ class BenchmarkRunner {
       if (metrics.errors) {
         console.log(chalk.red(`    Errors: ${metrics.errors}`));
       }
+      if (metrics.failure) {
+        console.log(chalk.red(`    Failure: ${metrics.failure}`));
+      }
+      if (metrics.failures?.length) {
+        for (const failure of metrics.failures.slice(0, 3)) {
+          console.log(chalk.red(`    Failure: ${failure}`));
+        }
+      }
     }
   }
 
@@ -118,7 +130,8 @@ class BenchmarkRunner {
   }
 
   async saveResults() {
-    const resultsPath = join(process.cwd(), 'benchmarks', 'results', `benchmark-${Date.now()}.json`);
+    const resultsPath = join(process.cwd(), 'results', `benchmark-${Date.now()}.json`);
+    await mkdir(join(process.cwd(), 'results'), { recursive: true });
     await writeFile(resultsPath, JSON.stringify(this.results, null, 2));
     console.log(chalk.green(`\n✓ Results saved to ${resultsPath}`));
   }

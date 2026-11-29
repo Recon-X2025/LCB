@@ -5,16 +5,10 @@ on:
     branches: [ main, develop, phase-43-arm-packaging ]
     paths:
       - 'electron-app/**'
-      - 'backend/**'
-      - 'frontend/**'
-      - '.github/workflows/ci-arm-build.yml'
   pull_request:
     branches: [ main, develop ]
     paths:
       - 'electron-app/**'
-      - 'backend/**'
-      - 'frontend/**'
-      - '.github/workflows/ci-arm-build.yml'
   workflow_dispatch:
 
 jobs:
@@ -24,65 +18,35 @@ jobs:
     
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       
+      - name: Setup pnpm
+        uses: pnpm/action-setup@eae0cfeb286e66ffb5155f1a79b90583a127a68b
+        with:
+          version: 9.15.9
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
-          cache-dependency-path: |
-            backend/package-lock.json
-            frontend/package-lock.json
-            electron-app/package-lock.json
+          cache: 'pnpm'
+          cache-dependency-path: pnpm-lock.yaml
       
-      - name: Setup QEMU
-        uses: docker/setup-qemu-action@v3
-        with:
-          platforms: arm64
-      
-      - name: Setup Docker Buildx
-        uses: docker/setup-buildx-action@v3
-      
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            python3 \
-            make \
-            g++ \
-            file
-      
+          sudo apt-get install -y python3 make g++ file
+
       - name: Build frontend
-        run: |
-          cd frontend
-          npm ci
-          npm run build
-      
-      - name: Build native dependencies for ARM64
-        run: |
-          cd backend
-          npm ci
-          # Build better-sqlite3 for ARM64 using Docker
-          docker run --rm \
-            -v ${{ github.workspace }}:/workspace \
-            -w /workspace/backend \
-            --platform linux/arm64 \
-            node:20-slim \
-            sh -c "
-              apt-get update && \
-              apt-get install -y python3 make g++ && \
-              npm rebuild better-sqlite3 --target_arch=arm64
-            "
-      
+        run: pnpm --filter frontend build
+
       - name: Build Electron app for ARM64
-        run: |
-          cd electron-app
-          npm ci
-          npm run build:arm64:linux
+        run: pnpm --filter electron-app build:arm64:linux
         env:
           ELECTRON_BUILDER_CACHE: ${{ github.workspace }}/.cache/electron-builder
-      
       - name: Create artifacts directory
         run: |
           mkdir -p artifacts/arm64

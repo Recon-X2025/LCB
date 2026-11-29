@@ -103,7 +103,7 @@ describe('EdgeDashboard', () => {
 
     // Check system metrics are displayed
     expect(screen.getByText(/45.5%/i)).toBeInTheDocument();
-    expect(screen.getByText(/50.0%/i)).toBeInTheDocument();
+    expect(screen.getAllByText('50.0%')).toHaveLength(2);
   });
 
   it('should display network status when connected', async () => {
@@ -167,9 +167,9 @@ describe('EdgeDashboard', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/Buffer Size:/i)).toBeInTheDocument();
-      expect(screen.getByText(/10/i)).toBeInTheDocument();
+      expect(screen.getByText('Buffer Size:').nextElementSibling).toHaveTextContent('10');
       expect(screen.getByText(/Pending Upload:/i)).toBeInTheDocument();
-      expect(screen.getByText(/5/i)).toBeInTheDocument();
+      expect(screen.getByText('Pending Upload:').nextElementSibling).toHaveTextContent('5');
     });
   });
 

@@ -1,16 +1,15 @@
-import { createStorage } from '../../src/core/storage.js';
+import { getStorageManager } from '../../src/core/storage/StorageManager.js';
+import { authMiddleware, requirePermission } from '../../src/auth/AuthMiddleware.js';
 
 let storage = null;
-let fastifyInstance = null;
 
 /**
  * Register API routes for kv-store service
  */
 export function registerRoutes(fastify) {
-  fastifyInstance = fastify;
   
   // Get value by key
-  fastify.get('/api/kv-store/:key', async (request, reply) => {
+  fastify.get('/api/kv-store/:key', { preHandler: [authMiddleware, requirePermission('kv-store', 'get')] }, async (request, reply) => {
     const { key } = request.params;
     
     try {
@@ -31,7 +30,7 @@ export function registerRoutes(fastify) {
   });
   
   // Set value by key
-  fastify.post('/api/kv-store/:key', async (request, reply) => {
+  fastify.post('/api/kv-store/:key', { preHandler: [authMiddleware, requirePermission('kv-store', 'create')] }, async (request, reply) => {
     const { key } = request.params;
     const { value } = request.body;
     
@@ -52,7 +51,7 @@ export function registerRoutes(fastify) {
   });
   
   // Delete key
-  fastify.delete('/api/kv-store/:key', async (request, reply) => {
+  fastify.delete('/api/kv-store/:key', { preHandler: [authMiddleware, requirePermission('kv-store', 'delete')] }, async (request, reply) => {
     const { key } = request.params;
     
     try {
@@ -73,13 +72,11 @@ export function registerRoutes(fastify) {
   });
   
   // List all keys (with optional prefix)
-  fastify.get('/api/kv-store', async (request, reply) => {
+  fastify.get('/api/kv-store', { preHandler: [authMiddleware, requirePermission('kv-store', 'list')] }, async (request, reply) => {
     const { prefix = '' } = request.query;
     
     try {
-      // For local-file adapter, we need to read directory
-      // For sqlite, we'd query the database
-      // This is a simplified implementation
+      // List only keys owned by this service from the shared storage engine
       const keys = await listKeys(prefix);
       return { keys, count: keys.length };
     } catch (err) {
@@ -94,11 +91,8 @@ export function registerRoutes(fastify) {
  * List keys with optional prefix
  */
 async function listKeys(prefix = '') {
-  // This is a simplified implementation
-  // In a real scenario, we'd need to scan storage
-  // For now, we'll return an empty array as storage abstraction
-  // doesn't have a list method
-  return [];
+  const keys = await storage.list(`kv:${prefix}`);
+  return keys.map((key) => key.slice(3));
 }
 
 /**
@@ -107,15 +101,20 @@ async function listKeys(prefix = '') {
 export async function start() {
   console.log('🚀 Starting KV Store service...');
   
-  // Initialize storage with sqlite adapter for better performance
-  storage = createStorage('sqlite', {
-    dbPath: './data/kv-store.db'
-  });
+  // Use the shared policy-enforced storage engine
+  const storageManager = getStorageManager();
+  await storageManager.initialize();
+  storage = {
+    get: storageManager.get.bind(storageManager),
+    set: storageManager.put.bind(storageManager),
+    delete: storageManager.delete.bind(storageManager),
+    list: storageManager.list.bind(storageManager)
+  };
   
   return {
     startedAt: new Date().toISOString(),
     status: 'running',
-    storage: 'sqlite'
+    storage: 'shared StorageManager'
   };
 }
 
@@ -125,12 +124,7 @@ export async function start() {
 export async function stop(instance) {
   console.log('🛑 Stopping KV Store service...');
   
-  if (storage && storage.adapter && storage.adapter.close) {
-    storage.adapter.close();
-  }
-  
   storage = null;
-  fastifyInstance = null;
   
   if (instance) {
     instance.status = 'stopped';

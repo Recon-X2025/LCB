@@ -14,6 +14,9 @@ export class FunctionRuntime extends EventEmitter {
   constructor(config = {}) {
     super();
     this.functionsPath = config.functionsPath || './functions';
+    // Arbitrary function execution is intentionally disabled in Internal V1.
+    // It must remain opt-in until a real OS/container isolation boundary exists.
+    this.executionEnabled = config.executionEnabled === true && process.env.LCB_ENABLE_FUNCTION_RUNTIME === 'true';
     this.sandboxPath = config.sandboxPath || './data/sandbox';
     this.maxConcurrent = config.maxConcurrent || 10;
     this.activeExecutions = new Map();
@@ -27,13 +30,15 @@ export class FunctionRuntime extends EventEmitter {
   async initialize() {
     await mkdir(this.sandboxPath, { recursive: true });
     await mkdir(this.functionsPath, { recursive: true });
-    console.log('✓ Function runtime initialized');
+    console.info('Function runtime initialized');
   }
 
   /**
    * Create a new function
    */
   async createFunction(functionId, config) {
+    this.validateFunctionId(functionId);
+    this.assertExecutionEnabled();
     const {
       language = 'javascript',
       code,
@@ -90,6 +95,20 @@ export class FunctionRuntime extends EventEmitter {
     return functionConfig;
   }
 
+  assertExecutionEnabled() {
+    if (!this.executionEnabled) {
+      const error = new Error('Function execution is disabled in Internal V1 until an isolated runtime is available.');
+      error.code = 'FUNCTION_RUNTIME_DISABLED';
+      throw error;
+    }
+  }
+
+  validateFunctionId(functionId) {
+    if (typeof functionId !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(functionId)) {
+      throw new Error('Invalid function ID. Use 1-128 letters, numbers, dots, underscores or hyphens.');
+    }
+  }
+
   /**
    * Get file extension for language
    */
@@ -126,17 +145,13 @@ export class FunctionRuntime extends EventEmitter {
    * Execute function in sandboxed subprocess
    */
   async executeFunction(functionId, params = {}, context = {}) {
-    // Policy enforcement for function execution
-    try {
-      const tenant = context.tenant || 'default';
-      const { enforceFunctionPolicy } = await import('../policy/PolicyEnforcement.js');
-      await enforceFunctionPolicy(tenant, functionId, context);
-    } catch (err) {
-      if (err.message.includes('denied by policy')) {
-        throw err;
-      }
-      // Fail open on policy errors
-    }
+    this.assertExecutionEnabled();
+    this.validateFunctionId(functionId);
+
+    // Fail closed: a missing or failing policy engine must never authorize execution.
+    const tenant = context.tenant || 'default';
+    const { enforceFunctionPolicy } = await import('../policy/PolicyEnforcement.js');
+    await enforceFunctionPolicy(tenant, functionId, context);
 
     const functionPath = join(this.functionsPath, functionId);
     const configPath = join(functionPath, 'config.json');
@@ -177,7 +192,6 @@ export class FunctionRuntime extends EventEmitter {
     }
 
     // Inject secrets into context (read-only)
-    const tenant = context.tenant || 'default';
     try {
       const secretsController = getSecretsController();
       const secrets = await secretsController.getSecretsForContext(tenant);
@@ -282,6 +296,7 @@ export class FunctionRuntime extends EventEmitter {
    * Execute JavaScript function
    */
   async executeJavaScript(sandboxDir, config, params, context, timeout = 30000) {
+    this.assertExecutionEnabled();
     return new Promise((resolve, reject) => {
       const functionFile = join(sandboxDir, 'function.js');
       const wrapperCode = `
@@ -294,14 +309,14 @@ export class FunctionRuntime extends EventEmitter {
         
         if (result && typeof result.then === 'function') {
           result.then(r => {
-            console.log(JSON.stringify({ success: true, result: r }));
+            process.stdout.write(JSON.stringify({ success: true, result: r }) + '\n');
             process.exit(0);
           }).catch(err => {
             console.error(JSON.stringify({ success: false, error: err.message }));
             process.exit(1);
           });
         } else {
-          console.log(JSON.stringify({ success: true, result }));
+          process.stdout.write(JSON.stringify({ success: true, result }) + '\n');
           process.exit(0);
         }
       `;
@@ -370,6 +385,7 @@ export class FunctionRuntime extends EventEmitter {
    * Execute Python function
    */
   async executePython(sandboxDir, config, params, context, timeout = 30000) {
+    this.assertExecutionEnabled();
     return new Promise((resolve, reject) => {
       const functionFile = join(sandboxDir, 'function.py');
       const wrapperCode = `
@@ -461,258 +477,16 @@ except Exception as e:
   /**
    * Execute Go function
    */
-  async executeGo(sandboxDir, config, params, context, timeout = 30000) {
-    return new Promise((resolve, reject) => {
-      const functionFile = join(sandboxDir, 'function.go');
-      const executableFile = join(sandboxDir, 'function');
-      
-      // Read user code first
-      readFile(functionFile, 'utf-8').then((userCode) => {
-        // Go wrapper code - user code should define handler function
-        const wrapperCode = `package main
-
-import (
-	"encoding/json"
-	"fmt"
-)
-
-func main() {
-	paramsJSON := \`${JSON.stringify(params)}\`
-	contextJSON := \`${JSON.stringify(context)}\`
-	
-	var params map[string]interface{}
-	var context map[string]interface{}
-	json.Unmarshal([]byte(paramsJSON), &params)
-	json.Unmarshal([]byte(contextJSON), &context)
-	
-	// Execute user function
-	result := handler(params, context)
-	
-	output, _ := json.Marshal(map[string]interface{}{
-		"success": true,
-		"result": result,
-	})
-	fmt.Println(string(output))
-}
-
-${userCode}
-`;
-      
-      writeFile(functionFile, wrapperCode, 'utf-8').then(() => {
-        // Compile Go code
-        const compileProcess = spawn('go', ['build', '-o', executableFile, functionFile], {
-          cwd: sandboxDir,
-          stdio: ['pipe', 'pipe', 'pipe'],
-          env: {
-            ...process.env,
-            CGO_ENABLED: '0'
-          }
-        });
-
-        let compileStdout = '';
-        let compileStderr = '';
-
-        compileProcess.stdout.on('data', (data) => {
-          compileStdout += data.toString();
-        });
-
-        compileProcess.stderr.on('data', (data) => {
-          compileStderr += data.toString();
-        });
-
-        compileProcess.on('close', (code) => {
-          if (code !== 0) {
-            reject(new Error(`Go compilation failed: ${compileStderr}`));
-            return;
-          }
-
-          // Execute compiled binary
-          const child = spawn(executableFile, [], {
-            cwd: sandboxDir,
-            stdio: ['pipe', 'pipe', 'pipe'],
-            env: {
-              ...process.env
-            }
-          });
-
-          this.applyResourceLimits(child.pid, {
-            memoryMB: config.memory || 128
-          });
-
-          let stdout = '';
-          let stderr = '';
-
-          child.stdout.on('data', (data) => {
-            stdout += data.toString();
-          });
-
-          child.stderr.on('data', (data) => {
-            stderr += data.toString();
-          });
-
-          child.on('close', (code) => {
-            if (code === 0) {
-              try {
-                const output = JSON.parse(stdout.trim());
-                resolve(output);
-              } catch (err) {
-                resolve({ success: true, result: stdout.trim() });
-              }
-            } else {
-              reject(new Error(stderr || 'Go function execution failed'));
-            }
-          });
-
-          child.on('error', (err) => {
-            reject(err);
-          });
-
-          // Set timeout
-          const timeoutId = setTimeout(() => {
-            child.kill('SIGTERM');
-            reject(new Error(`Function execution timeout (${timeout}ms)`));
-          }, timeout);
-          
-          child.on('close', () => {
-            clearTimeout(timeoutId);
-          });
-        });
-
-        compileProcess.on('error', (err) => {
-          reject(new Error(`Go compiler not found: ${err.message}`));
-        });
-      } catch (err) {
-        reject(err);
-      }
-    });
+  async executeGo() {
+    this.assertExecutionEnabled();
+    throw new Error('Go execution is deferred until a sandboxed runtime is available.');
   }
 
-  /**
-   * Execute Rust function
-   */
-  async executeRust(sandboxDir, config, params, context, timeout = 30000) {
-    return new Promise(async (resolve, reject) => {
-      const functionFile = join(sandboxDir, 'function.rs');
-      const executableFile = join(sandboxDir, 'function');
-      
-      // Read user code first
-      try {
-        const userCode = await readFile(functionFile, 'utf-8');
-        // Rust wrapper code - user code should define handler function
-        const wrapperCode = `use serde_json::{json, Value};
-
-fn main() {
-    let params_str = r#"${JSON.stringify(params)}"#;
-    let context_str = r#"${JSON.stringify(context)}"#;
-    
-    let params: Value = serde_json::from_str(params_str).unwrap();
-    let context: Value = serde_json::from_str(context_str).unwrap();
-    
-    // Execute user function
-    let result = handler(params, context);
-    
-    let output = json!({
-        "success": true,
-        "result": result
-    });
-    
-    println!("{}", serde_json::to_string(&output).unwrap());
-}
-
-${userCode}
-`;
-      
-      writeFile(functionFile, wrapperCode, 'utf-8').then(() => {
-        // Compile Rust code (simplified - in production would use Cargo)
-        const compileProcess = spawn('rustc', ['--edition', '2021', '-o', executableFile, functionFile], {
-          cwd: sandboxDir,
-          stdio: ['pipe', 'pipe', 'pipe'],
-          env: {
-            ...process.env
-          }
-        });
-
-        let compileStdout = '';
-        let compileStderr = '';
-
-        compileProcess.stdout.on('data', (data) => {
-          compileStdout += data.toString();
-        });
-
-        compileProcess.stderr.on('data', (data) => {
-          compileStderr += data.toString();
-        });
-
-        compileProcess.on('close', (code) => {
-          if (code !== 0) {
-            reject(new Error(`Rust compilation failed: ${compileStderr}`));
-            return;
-          }
-
-          // Execute compiled binary
-          const child = spawn(executableFile, [], {
-            cwd: sandboxDir,
-            stdio: ['pipe', 'pipe', 'pipe'],
-            env: {
-              ...process.env
-            }
-          });
-
-          this.applyResourceLimits(child.pid, {
-            memoryMB: config.memory || 128
-          });
-
-          let stdout = '';
-          let stderr = '';
-
-          child.stdout.on('data', (data) => {
-            stdout += data.toString();
-          });
-
-          child.stderr.on('data', (data) => {
-            stderr += data.toString();
-          });
-
-          child.on('close', (code) => {
-            if (code === 0) {
-              try {
-                const output = JSON.parse(stdout.trim());
-                resolve(output);
-              } catch (err) {
-                resolve({ success: true, result: stdout.trim() });
-              }
-            } else {
-              reject(new Error(stderr || 'Rust function execution failed'));
-            }
-          });
-
-          child.on('error', (err) => {
-            reject(err);
-          });
-
-          // Set timeout
-          const timeoutId = setTimeout(() => {
-            child.kill('SIGTERM');
-            reject(new Error(`Function execution timeout (${timeout}ms)`));
-          }, timeout);
-          
-          child.on('close', () => {
-            clearTimeout(timeoutId);
-          });
-        });
-
-        compileProcess.on('error', (err) => {
-          reject(new Error(`Rust compiler not found: ${err.message}`));
-        });
-      } catch (err) {
-        reject(err);
-      }
-    });
+  async executeRust() {
+    this.assertExecutionEnabled();
+    throw new Error('Rust execution is deferred until a sandboxed runtime is available.');
   }
 
-  /**
-   * Execute Ruby function
-   */
   async executeRuby(sandboxDir, config, params, context, timeout = 30000) {
     return new Promise(async (resolve, reject) => {
       const functionFile = join(sandboxDir, 'function.rb');
@@ -986,7 +760,7 @@ print(output)
       // On Linux, use cpulimit or cgroups
       // On macOS, this is more limited
       // For now, we'll log it - actual implementation would use OS-specific tools
-      console.log(`[Resource Limit] PID ${pid}: CPU ${limits.cpuPercent}%`);
+      console.info(`[Resource Limit] PID ${pid}: CPU ${limits.cpuPercent}%`);
     }
 
     // Memory limit (MB)
@@ -994,7 +768,7 @@ print(output)
       // On Linux, use ulimit or cgroups
       // On macOS, use ulimit
       // For now, we'll log it
-      console.log(`[Resource Limit] PID ${pid}: Memory ${limits.memoryMB}MB`);
+      console.info(`[Resource Limit] PID ${pid}: Memory ${limits.memoryMB}MB`);
     }
   }
 

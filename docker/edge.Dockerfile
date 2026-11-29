@@ -1,46 +1,52 @@
-# Edge Runtime Dockerfile - Optimized for minimal image size
-# Uses Alpine Linux and Node.js slim for smallest footprint
+# Internal V1 edge runtime image. Dependencies are installed from the pnpm workspace lockfile.
+FROM node:20-slim AS deps
 
-FROM node:20-slim AS base
-
-# Install minimal dependencies for edge runtime
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates \
+    ca-certificates python3 make g++ pkg-config libsecret-1-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Set working directory
 WORKDIR /app
 
-# Copy package files
-COPY backend/package.json backend/package-lock.json* ./
+RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
 
-# Install production dependencies only (edge profile)
-RUN npm ci --production --no-optional --ignore-scripts
+# Copy all workspace manifests so pnpm can resolve the committed lockfile.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY backend/package.json ./backend/package.json
+COPY frontend/package.json ./frontend/package.json
+COPY electron-app/package.json ./electron-app/package.json
 
-# Copy application code
-COPY backend/src ./src
+RUN pnpm install --prod --frozen-lockfile --filter backend...
 
-# Create data directories
-RUN mkdir -p /app/data/edge/runtime
+FROM node:20-slim AS runtime
 
-# Set environment variables for edge runtime
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates libsecret-1-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY --from=deps --chown=node:node /app/node_modules ./node_modules
+COPY --from=deps --chown=node:node /app/backend/node_modules ./backend/node_modules
+COPY --chown=node:node backend/package.json ./backend/package.json
+COPY --chown=node:node backend/config.json ./backend/config.json
+COPY --chown=node:node backend/src ./backend/src
+
+RUN mkdir -p /app/backend/data/edge/runtime /app/backend/data/kv-storage \
+    && chown -R node:node /app/backend/data
+
+WORKDIR /app/backend
+
 ENV NODE_ENV=production
 ENV EDGE_RUNTIME=true
 ENV MAX_MEMORY_MB=128
 ENV MAX_CPU_PERCENT=50
 ENV MAX_WORKERS=2
 
-# Expose edge runtime port
 EXPOSE 3001
 
-# Run as non-root user
-RUN useradd -m -u 1000 edgeuser && chown -R edgeuser:edgeuser /app
-USER edgeuser
+USER node
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD node -e "require('http').get('http://localhost:3001/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+  CMD node -e "require('http').get('http://localhost:3001/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)}).on('error', () => process.exit(1))"
 
-# Start edge runtime
 CMD ["node", "src/index.js"]
-

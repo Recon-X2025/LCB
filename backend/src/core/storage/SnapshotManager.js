@@ -9,28 +9,35 @@ import { existsSync } from 'fs';
 import crypto from 'crypto';
 
 export class SnapshotManager {
-  constructor() {
-    this.snapshotsPath = './data/snapshots/storage';
-    this.storageManager = null;
+  constructor({ storageManager = null, snapshotsPath = './data/snapshots/storage' } = {}) {
+    this.snapshotsPath = snapshotsPath;
+    this.storageManager = storageManager;
+    this.initialized = false;
   }
 
   /**
    * Initialize snapshot manager
    */
   async initialize() {
+    if (this.initialized) return;
     await mkdir(this.snapshotsPath, { recursive: true });
-    this.storageManager = getStorageManager();
+    if (!this.storageManager) {
+      this.storageManager = getStorageManager();
+    }
     await this.storageManager.initialize();
+    this.initialized = true;
   }
 
   /**
    * Create a snapshot of a namespace
    */
   async createSnapshot(namespace, options = {}) {
+    await this.initialize();
     const {
       name = null,
       description = '',
-      includeMetadata = true
+      includeMetadata = true,
+      excludePrefixes = []
     } = options;
 
     const snapshotId = `snapshot-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
@@ -41,7 +48,9 @@ export class SnapshotManager {
 
     try {
       // Get all keys in namespace
-      const allKeys = await this.storageManager.list(namespace);
+      const allKeys = (await this.storageManager.list(namespace)).filter(
+        (key) => !excludePrefixes.some((prefix) => key.startsWith(prefix))
+      );
       const snapshotData = {
         namespace,
         keys: [],
@@ -107,6 +116,7 @@ export class SnapshotManager {
    * List all snapshots
    */
   async listSnapshots(namespace = null) {
+    await this.initialize();
     if (!existsSync(this.snapshotsPath)) {
       return [];
     }
@@ -137,9 +147,46 @@ export class SnapshotManager {
   }
 
   /**
+   * Verify snapshot contents against the checksum stored at creation time.
+   */
+  async verifySnapshot(snapshotId) {
+    await this.initialize();
+    if (!/^snapshot-\d+-[a-f0-9]{8}$/.test(snapshotId || '')) {
+      return { valid: false, reason: 'Invalid snapshot identifier' };
+    }
+
+    const snapshotDir = join(this.snapshotsPath, snapshotId);
+    const snapshotFile = join(snapshotDir, 'snapshot.json');
+    const metadataFile = join(snapshotDir, 'metadata.json');
+    if (!existsSync(snapshotFile) || !existsSync(metadataFile)) {
+      return { valid: false, reason: 'Snapshot files are missing' };
+    }
+
+    try {
+      const metadata = JSON.parse(await readFile(metadataFile, 'utf-8'));
+      const snapshotData = JSON.parse(await readFile(snapshotFile, 'utf-8'));
+      const actualChecksum = this.calculateChecksum(snapshotData);
+      const valid = actualChecksum === metadata.checksum;
+      return {
+        valid,
+        snapshotId,
+        expectedChecksum: metadata.checksum,
+        actualChecksum,
+        reason: valid ? null : 'Snapshot checksum mismatch'
+      };
+    } catch (err) {
+      return { valid: false, snapshotId, reason: err.message };
+    }
+  }
+
+  /**
    * Get snapshot metadata
    */
   async getSnapshot(snapshotId) {
+    await this.initialize();
+    if (!/^snapshot-\d+-[a-f0-9]{8}$/.test(snapshotId || '')) {
+      return null;
+    }
     const snapshotDir = join(this.snapshotsPath, snapshotId);
     const metadataFile = join(snapshotDir, 'metadata.json');
 
@@ -154,9 +201,12 @@ export class SnapshotManager {
    * Restore a snapshot
    */
   async restoreSnapshot(snapshotId, options = {}) {
+    await this.initialize();
     const {
       namespace = null, // Override namespace
-      overwrite = false // Overwrite existing keys
+      overwrite = false, // Overwrite existing keys
+      replaceNamespace = false,
+      excludePrefixes = []
     } = options;
 
     const snapshotDir = join(this.snapshotsPath, snapshotId);
@@ -167,13 +217,35 @@ export class SnapshotManager {
       throw new Error(`Snapshot ${snapshotId} not found`);
     }
 
+    const verification = await this.verifySnapshot(snapshotId);
+    if (!verification.valid) {
+      throw new Error(verification.reason || 'Snapshot verification failed');
+    }
+
     const metadata = JSON.parse(await readFile(metadataFile, 'utf-8'));
     const snapshotData = JSON.parse(await readFile(snapshotFile, 'utf-8'));
 
-    const targetNamespace = namespace || snapshotData.namespace;
+    const targetNamespace = namespace ?? snapshotData.namespace;
     const restored = [];
     const skipped = [];
     const errors = [];
+
+    if (replaceNamespace) {
+      const snapshotKeys = new Set(snapshotData.keys.map(({ key }) => (
+        namespace && namespace !== snapshotData.namespace
+          ? key.replace(snapshotData.namespace, namespace)
+          : key
+      )));
+      const currentKeys = await this.storageManager.list(targetNamespace);
+      for (const key of currentKeys) {
+        if (
+          !snapshotKeys.has(key) &&
+          !excludePrefixes.some((prefix) => key.startsWith(prefix))
+        ) {
+          await this.storageManager.delete(key);
+        }
+      }
+    }
 
     // Restore each key-value pair
     for (const { key, value } of snapshotData.keys) {
@@ -223,6 +295,10 @@ export class SnapshotManager {
    * Delete a snapshot
    */
   async deleteSnapshot(snapshotId) {
+    await this.initialize();
+    if (!/^snapshot-\d+-[a-f0-9]{8}$/.test(snapshotId || '')) {
+      throw new Error('Invalid snapshot identifier');
+    }
     const snapshotDir = join(this.snapshotsPath, snapshotId);
 
     if (!existsSync(snapshotDir)) {
