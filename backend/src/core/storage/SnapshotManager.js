@@ -9,9 +9,9 @@ import { existsSync } from 'fs';
 import crypto from 'crypto';
 
 export class SnapshotManager {
-  constructor() {
-    this.snapshotsPath = './data/snapshots/storage';
-    this.storageManager = null;
+  constructor({ storageManager = null, snapshotsPath = './data/snapshots/storage' } = {}) {
+    this.snapshotsPath = snapshotsPath;
+    this.storageManager = storageManager;
     this.initialized = false;
   }
 
@@ -21,7 +21,9 @@ export class SnapshotManager {
   async initialize() {
     if (this.initialized) return;
     await mkdir(this.snapshotsPath, { recursive: true });
-    this.storageManager = getStorageManager();
+    if (!this.storageManager) {
+      this.storageManager = getStorageManager();
+    }
     await this.storageManager.initialize();
     this.initialized = true;
   }
