@@ -36,7 +36,7 @@ export class SnapshotBenchmark {
         body: JSON.stringify({
           name: `benchmark-snapshot-${Date.now()}`,
           description: 'Benchmark snapshot',
-          includes: { kv: true, queue: true }
+          includes: { kv: true, queue: true, plugins: false, functions: false, users: false, cluster: false, containers: false, packages: false }
         })
       });
       if (!response.ok) errors++;
@@ -63,7 +63,7 @@ export class SnapshotBenchmark {
         credentials: 'include',
         body: JSON.stringify({
           name: `benchmark-restore-${Date.now()}`,
-          includes: { kv: true }
+          includes: { kv: true, queue: false, plugins: false, functions: false, users: false, cluster: false, containers: false, packages: false }
         })
       });
       const createData = await createResponse.json();
