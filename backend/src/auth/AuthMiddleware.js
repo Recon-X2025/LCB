@@ -1,15 +1,15 @@
 import { getIdentityStore } from './IdentityStore.js';
 import { hasPermission } from './Roles.js';
-import { getAuditLogger } from '../audit/AuditLogger.js';
 import { enforceAPIPolicy } from '../policy/PolicyEnforcement.js';
+import { TenantStorage } from './TenantIsolation.js';
+import { getStorageManager } from '../core/storage/StorageManager.js';
 
 /**
  * Authentication middleware for Fastify
  */
 export async function authMiddleware(request, reply) {
-  // Get session from cookie
   const sessionId = request.cookies?.sessionId;
-  
+
   if (!sessionId) {
     return reply.code(401).send({
       error: 'Unauthorized - No session found'
@@ -24,14 +24,13 @@ export async function authMiddleware(request, reply) {
   }
 
   const session = identityStore.getSession(sessionId);
-  
+
   if (!session) {
     return reply.code(401).send({
       error: 'Unauthorized - Invalid or expired session'
     });
   }
 
-  // Attach user info to request
   request.user = {
     id: session.userId,
     username: session.username,
@@ -39,10 +38,8 @@ export async function authMiddleware(request, reply) {
     tenant: session.tenant
   };
 
-  // Attach tenant-aware storage helpers
+  // Use ESM imports rather than CommonJS require() in this ES module.
   request.tenantStorage = (resourceType) => {
-    const { TenantStorage } = require('./TenantIsolation.js');
-    const { getStorageManager } = require('../core/storage/StorageManager.js');
     const storageManager = getStorageManager();
     return new TenantStorage(storageManager, session.tenant, resourceType);
   };
@@ -59,23 +56,26 @@ export function requirePermission(resource, action) {
       });
     }
 
-    // Check RBAC permissions first
     const hasAccess = hasPermission(request.user.role, resource, action);
-    
+
     if (!hasAccess) {
       return reply.code(403).send({
         error: 'Forbidden - Insufficient permissions'
       });
     }
 
-    // Then check policy enforcement
     try {
       await enforceAPIPolicy(request, reply);
     } catch (err) {
-      // Policy enforcement already sent reply if denied
+      // Do not silently allow a request when policy enforcement fails.
       if (reply.sent) {
         return;
       }
+
+      request.log?.error?.({ err }, 'API policy enforcement failed');
+      return reply.code(503).send({
+        error: 'Policy enforcement unavailable'
+      });
     }
   };
 }
@@ -104,7 +104,7 @@ export function requireRole(...roles) {
  */
 export async function optionalAuth(request, reply) {
   const sessionId = request.cookies?.sessionId;
-  
+
   if (sessionId) {
     const identityStore = getIdentityStore();
     if (identityStore) {
@@ -120,4 +120,3 @@ export async function optionalAuth(request, reply) {
     }
   }
 }
-
