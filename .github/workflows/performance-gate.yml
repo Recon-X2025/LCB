@@ -5,6 +5,7 @@ on:
     branches: [main, develop]
     paths:
       - 'backend/**'
+      - 'benchmarks/**'
       - '.github/workflows/performance-gate.yml'
   pull_request:
     branches: [main, develop]
@@ -17,7 +18,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: 9
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -25,16 +31,23 @@ jobs:
       
       - name: Install dependencies
         run: |
-          cd backend
-          npm install
-          cd ../benchmarks
+          pnpm install --frozen-lockfile
+          cd benchmarks
           npm install
       
       - name: Start Local Cloud backend
         run: |
-          cd backend
-          npm run start &
-          sleep 15
+          pnpm --filter backend start > /tmp/lcb-backend.log 2>&1 &
+          echo $! > /tmp/lcb-backend.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://localhost:3001/health >/dev/null; then
+              echo "Backend is healthy"
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/lcb-backend.log
+          exit 1
       
       - name: Run benchmarks
         run: |
@@ -49,16 +62,16 @@ jobs:
         id: baseline
         run: |
           if [ -f benchmarks/results/baseline.json ]; then
-            echo "baseline_exists=true" >> $GITHUB_OUTPUT
+            echo "baseline_exists=true" >> "$GITHUB_OUTPUT"
             cat benchmarks/results/baseline.json
           else
-            echo "baseline_exists=false" >> $GITHUB_OUTPUT
+            echo "baseline_exists=false" >> "$GITHUB_OUTPUT"
           fi
       
       - name: Compare with baseline
         id: compare
-        run: |
-          node benchmarks/compare-results.js
+        working-directory: benchmarks
+        run: node compare-results.js
       
       - name: Check for regressions
         run: |
