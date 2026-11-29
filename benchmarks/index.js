@@ -33,6 +33,11 @@ class BenchmarkRunner {
         })
       });
       if (response.ok) {
+        const setCookie = response.headers.get('set-cookie');
+        if (!setCookie) {
+          throw new Error('Login succeeded but no session cookie was returned');
+        }
+        process.env.BENCHMARK_SESSION_COOKIE = setCookie.split(';', 1)[0];
         console.log(chalk.green('✓ Authenticated'));
         return true;
       }
